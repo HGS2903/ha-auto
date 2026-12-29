@@ -1,0 +1,169 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HA Auto",
+        "description": "Stellt die Fahrtenbuch- und Ladedaten für die App „HA Auto“ bereit. Die App ist danach unter /ha_auto/ erreichbar."
+      }
+    },
+    "abort": {
+      "already_configured": "HA Auto ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HA Auto",
+        "description": "**Übersichtlicher geht es in der App: [⚙️ Einstellungen öffnen](/ha_auto/#einstellungen)** – alle Bereiche auf einer Seite, zum Aufklappen.\n\nOder hier Schritt für Schritt. Jede Änderung wird sofort gespeichert.",
+        "menu_options": {
+          "fahrzeug": "🚗 Fahrzeug & Handy",
+          "ladetarife": "⚡ Ladetarife & Strompreise",
+          "fahrten": "🧾 Fahrten",
+          "fertig": "✔️ Fertig"
+        }
+      },
+      "fahrzeug": {
+        "title": "Fahrzeug & Handy",
+        "description": "Hier ordnest du HA Auto die Entitäten deines Autos (aus dessen Integration, z. B. Renault) und deines Handys (Companion App) zu. Akku, Reichweite und Kilometerstand braucht das Fahrtenbuch, Standort und Android Auto die Fahrterkennung. Den Benachrichtigungsdienst ermittelt HA Auto selbst aus dem Handy. Mit „Absenden“ wird gespeichert.",
+        "data": {
+          "zurueck": "⬅️ Zurück ohne Änderung",
+          "akku": "Akkustand in %",
+          "reichweite": "Reichweite in km",
+          "kilometerstand": "Kilometerstand",
+          "standort": "Standort des Autos",
+          "laedt": "Lädt gerade (an/aus)",
+          "stecker": "Stecker eingesteckt (an/aus)",
+          "restladezeit": "Verbleibende Ladezeit",
+          "aussentemperatur": "Außentemperatur am Auto",
+          "wetter": "Wetter (Ersatz für die Außentemperatur)",
+          "handy": "Handy-Standort (Companion-App, hohe Genauigkeit)",
+          "android_auto": "Android Auto verbunden",
+          "kwh_je_prozent": "Nutzbare Akku-kWh je % (Ersatzwert, solange nichts gelernt ist)",
+          "strecken_speichern": "Fahrstrecken speichern (Karte und GPX je Fahrt in der App)",
+          "fahrtenbuch_schatten": "Probelauf: Fahrtenbuch nur nach /media/auto_schatten/ schreiben"
+        }
+      },
+      "fahrten": {
+        "title": "Fahrten",
+        "description": "Hier bestimmst du, wie Fahrten eingeordnet und verschickt werden:\n• Fahrtarten: je Fahrtart ein eigenes Fahrtenbuch, gewählt per Schalter (auch in Android Auto) oder automatisch nach Zonen und Uhrzeit.\n• Fahrer: welches Handy wem gehört, optional mit fester Fahrtart.\n• Mail: welche Fahrtenbücher wann und an wen gehen.\n\nFahrtarten: {arten}. Privat ist das Sammelbuch für alle übrigen Fahrten.\nFahrer: {fahrer}.\nMail: {mails}.",
+        "menu_options": {
+          "fahrtart_waehlen": "✏️ Fahrtart bearbeiten oder löschen",
+          "fahrtart_neu": "➕ Neue Fahrtart",
+          "fahrer_waehlen": "👤 Fahrer & Handys bearbeiten (feste Fahrtart je Handy)",
+          "fahrer_neu": "➕ Neuer Fahrer / neues Handy",
+          "mail_waehlen": "✉️ Automatisierte Dokumentation per Mail bearbeiten",
+          "mail_neu": "➕ Neuer Mail-Versand",
+          "init": "⬅️ Zurück"
+        }
+      },
+      "fahrtart_waehlen": {
+        "title": "Fahrtart wählen",
+        "data": {
+          "fahrtart": "Fahrtart"
+        }
+      },
+      "fahrtart": {
+        "title": "Fahrtart",
+        "description": "Fahrtenbuch-Datei: {datei}.\n\nEine Fahrt bekommt diese Art, wenn ihr Schalter während der Fahrt an ist. Ohne Schalter gilt die Automatik: Fahrten zwischen den beiden Zonen (in beide Richtungen), auf Wunsch nur mit Abfahrt im Zeitfenster. Die Liste wird von oben nach unten geprüft.",
+        "data": {
+          "zurueck": "⬅️ Zurück ohne Änderung",
+          "name": "Name",
+          "schalter": "Schalter (input_boolean, z. B. auf dem Android-Auto-Display)",
+          "zone_a": "Automatik: Zone A",
+          "zone_b": "Automatik: Zone B",
+          "zeit_aktiv": "Automatik nur im Zeitfenster",
+          "tag_von": "Abfahrt ab Wochentag",
+          "uhr_von": "ab Uhrzeit",
+          "tag_bis": "bis Wochentag",
+          "uhr_bis": "bis Uhrzeit (ausschließlich)",
+          "loeschen": "Diese Fahrtart löschen (das Fahrtenbuch selbst bleibt erhalten)"
+        }
+      },
+      "mail_waehlen": {
+        "title": "Mail-Versand wählen",
+        "data": {
+          "auftrag": "Versand"
+        }
+      },
+      "mail": {
+        "title": "Automatisierte Dokumentation per Mail",
+        "description": "Welche Fahrtenbücher sollen wann an wen gehen? „Nach jeder Fahrt“ schickt die neue Fahrt als CSV-Zeile, die anderen Intervalle die Fahrten des abgelaufenen Zeitraums. Der Versand startet erst, wenn das Fahrtenbuch der Integration die alten Automationen ablöst.",
+        "data": {
+          "zurueck": "⬅️ Zurück ohne Änderung",
+          "name": "Bezeichnung",
+          "buecher": "Fahrtenbücher",
+          "intervall": "Intervall",
+          "format": "Format",
+          "dienst": "Mail-Konto (SMTP-Integration)",
+          "loeschen": "Diesen Versand löschen"
+        }
+      },
+      "ladekarten": {
+        "title": "Ladetarife & Strompreis",
+        "description": "Hake die Ladekarten an, die du hast. Die App rechnet Preise an Säulen mit diesen Karten und vergleicht mit dem Ad-hoc-Preis. Der Strompreis zu Hause gilt für Ladungen in der Zone „Zuhause“.",
+        "data": {
+          "zurueck": "⬅️ Zurück ohne Änderung",
+          "tarife": "Eigene Ladekarten",
+          "strompreis": "Strompreis zu Hause"
+        }
+      },
+      "ladetarife": {
+        "title": "Ladetarife & Strompreise",
+        "description": "Hier legst du fest, womit HA Auto an Ladesäulen rechnet: Hake unter „Ladekarten aus der Liste“ deine Karten an und trage den Strompreis zu Hause ein. Fehlt deine Karte in der Liste, trage sie als eigenen Tarif mit Preisen ein. Karte, Android Auto und Ladewächter zeigen dann den günstigsten deiner Tarife.\n\nEigene Tarife: {eigene}.",
+        "menu_options": {
+          "ladekarten": "💳 Ladekarten aus der Liste & Strompreis zu Hause",
+          "tarif_waehlen": "✏️ Eigenen Tarif bearbeiten oder löschen",
+          "tarif_neu": "➕ Eigenen Tarif eintragen",
+          "init": "⬅️ Zurück"
+        }
+      },
+      "tarif_waehlen": {
+        "title": "Eigenen Tarif wählen",
+        "data": {
+          "tarif": "Tarif"
+        }
+      },
+      "tarif": {
+        "title": "Eigener Ladetarif",
+        "description": "Preise brutto. „Eigenes Netz“ sind Betreiber, an deren Säulen der Hauspreis gilt – als Stichworte mit Komma, z. B. „enbw, mark-e“; sie werden im Betreibernamen der Säule gesucht. Ohne Netz gilt der Preis an allen Säulen. Der Roaming-Preis gilt an allen anderen Säulen; leer lassen, wenn die Karte dort nicht geht. Die Grundgebühr wird nur angezeigt, sie fließt nicht in den Preis je kWh ein.",
+        "data": {
+          "zurueck": "⬅️ Zurück ohne Änderung",
+          "name": "Name (z. B. Stadtwerke-Ladekarte)",
+          "eigen": "Preis im eigenen Netz",
+          "netz": "Eigenes Netz (Betreiber-Stichworte, mit Komma)",
+          "fremd": "Preis an anderen Säulen (Roaming)",
+          "start": "Gebühr je Ladevorgang",
+          "grund": "Grundgebühr je Monat",
+          "loeschen": "Diesen Tarif löschen"
+        }
+      },
+      "fahrer_waehlen": {
+        "title": "Fahrer wählen",
+        "data": {
+          "fahrer": "Fahrer"
+        }
+      },
+      "fahrer": {
+        "title": "Fahrer & Handy",
+        "description": "**Jedes Handy kann einer Fahrtart fest zugeordnet werden.** Alle Fahrten, die mit diesem Handy (also von diesem Fahrer) aufgezeichnet werden, landen dann automatisch im Fahrtenbuch dieser Fahrtart – außer während der Fahrt ist ein Fahrtart-Schalter gedrückt.\n\nDer Fahrer wird am Handy erkannt, das sich mit Android Auto verbindet. Bei mehreren Fahrern steht der Name in der Notiz.",
+        "data": {
+          "zurueck": "⬅️ Zurück ohne Änderung",
+          "name": "Name",
+          "fahrtart": "🚩 Feste Fahrtart für alle Fahrten mit diesem Handy",
+          "handy": "Handy-Standort (Companion-App)",
+          "android_auto": "Android Auto verbunden (Sensor dieses Handys)",
+          "adresse": "Adress-Sensor des Handys (für Abfahrt und Ziel)",
+          "loeschen": "Diesen Fahrer löschen"
+        }
+      }
+    },
+    "error": {
+      "name_fehlt": "Bitte einen Namen eingeben.",
+      "zonen_paar": "Für die Automatik beide Zonen wählen (oder keine).",
+      "buch_fehlt": "Bitte mindestens ein Fahrtenbuch wählen.",
+      "dienst_fehlt": "Bitte einen Mail-Dienst wählen.",
+      "name_doppelt": "Diesen Namen gibt es schon.",
+      "handy_fehlt": "Bitte Handy-Standort und Android-Auto-Sensor wählen."
+    }
+  }
+}

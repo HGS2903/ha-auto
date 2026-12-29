@@ -1,1 +1,0 @@
-DOMAIN = "twingo_app"

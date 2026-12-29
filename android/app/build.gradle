@@ -1,0 +1,46 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'io.github.hgs2903.haauto'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.hgs2903.haauto'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.1.0'
+    }
+    // Signaturschlüssel liegt NICHT im Repository: Pfad und Passwort in keystore.properties (siehe android/README.md)
+    def sig = new Properties()
+    def sigDatei = rootProject.file('keystore.properties')
+    if (sigDatei.exists()) sigDatei.withInputStream { sig.load(it) }
+    signingConfigs {
+        release {
+            if (sig['storeFile']) {
+                storeFile file(sig['storeFile'])
+                storePassword sig['storePassword']
+                keyAlias sig['keyAlias']
+                keyPassword sig['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.release }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation 'androidx.car.app:app:1.7.0'
+}
+
+// Feste Bibliotheksversionen (wie beim Bau der veröffentlichten APK)
+configurations.all {
+    exclude group: 'org.jspecify', module: 'jspecify'
+    exclude group: 'org.jetbrains', module: 'annotations'
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-common'
+    resolutionStrategy {
+        force 'org.jetbrains.kotlin:kotlin-stdlib:1.9.20'
+        force 'com.google.guava:guava:32.0.1-jre'
+        force 'com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava'
+    }
+}
