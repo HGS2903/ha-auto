@@ -122,6 +122,52 @@ Quellcode im Ordner [`android/`](android/) (Gradle 8.14, Android Gradle Plugin 8
 Release-APK eine Datei `android/keystore.properties` mit `storeFile`, `storePassword`, `keyAlias` und `keyPassword` anlegen
 (wird nicht eingecheckt), dann `gradle assembleRelease`.
 
+## iPhone und Apple CarPlay
+
+> ⚠️ **Nicht praxisgetestet:** Der iPhone-Weg ist nach den Unterlagen von Apple und Home Assistant beschrieben,
+> aber bisher **nicht auf einem iPhone bzw. in CarPlay ausprobiert** worden. Rückmeldungen sind willkommen.
+
+Eine eigene HA-Auto-App für iPhone/CarPlay gibt es nicht (CarPlay-Apps brauchen eine Freigabe von Apple, ein
+kostenpflichtiges Entwicklerkonto und den App Store). Die Web-App und das automatische Fahrtenbuch funktionieren aber
+auch mit dem iPhone:
+
+### 1. Web-App auf den Home-Bildschirm
+
+1. In **Safari** `https://<dein-ha>/ha_auto/` öffnen und mit dem HA-Konto anmelden.
+2. **Teilen** (Quadrat mit Pfeil) → **Zum Home-Bildschirm** → **Hinzufügen**.
+
+### 2. Fahrtbeginn und -ende über CarPlay (für das Fahrtenbuch)
+
+Die iPhone-App von Home Assistant hat keinen Sensor „Android Auto verbunden“. Stattdessen schaltet ein Kurzbefehl einen
+Helfer ein und aus, sobald sich das iPhone mit CarPlay verbindet bzw. trennt.
+
+1. **Helfer anlegen:** In Home Assistant *Einstellungen → Geräte & Dienste → Helfer → Helfer erstellen → Schalter*,
+   Name z. B. **CarPlay verbunden** (ergibt `input_boolean.carplay_verbunden`).
+2. **Kurzbefehl „verbunden“:** In der App **Kurzbefehle** → *Automation* → **+** → **CarPlay** → *Verbindet* →
+   **Sofort ausführen** → Aktion von **Home Assistant** „Aktion ausführen“ (*Perform action*) hinzufügen →
+   `input_boolean.turn_on` mit Ziel `input_boolean.carplay_verbunden`.
+3. **Kurzbefehl „getrennt“:** genauso mit *Trennt* und `input_boolean.turn_off`.
+4. **HA Auto einstellen:** In der Web-App unter *⚙️ Einstellungen → Fahrer & Handys* das iPhone wählen bzw. ergänzen:
+   - Handy-Standort: `device_tracker.<iphone>`
+   - Android Auto / CarPlay verbunden: `input_boolean.carplay_verbunden`
+   - Adress-Sensor: `sensor.<iphone>_geocoded_location`
+   
+   Heißt der Helfer `…carplay…`, schlägt HA Auto ihn für erkannte iPhones automatisch vor.
+5. In der Home-Assistant-App die **Standortfreigabe auf „Immer“** und **„Genauer Standort“** stellen.
+
+Eine Fahrt beginnt, wenn sich das iPhone mit CarPlay verbindet, und endet 3 Minuten nach dem Trennen – wie bei Android Auto.
+Das iPhone meldet seinen Standort im Hintergrund seltener als Android; die gefahrene Strecke (GPS) kann daher ungenauer sein.
+Der Kilometerstand kommt weiterhin vom Auto.
+
+### 3. Fahrtart in CarPlay wählen
+
+Die offizielle Home-Assistant-App läuft selbst in CarPlay (iOS 16.4 oder neuer). Dort lassen sich die Fahrtart-Schalter
+von HA Auto ablegen: In der Home-Assistant-App *Einstellungen → Companion App → CarPlay* bzw. im Dialog einer Entität
+*Hinzufügen zu → CarPlay* die Schalter `switch.ha_auto_fahrtart_…` (z. B. „Dienst“) hinzufügen.
+
+**Nicht möglich in CarPlay:** Ladesäulenliste mit Preisen, Belegung, Routenplanung und Navigation zur Säule wie in der
+Android-Auto-Ansicht. Das gibt es auf dem iPhone nur in der Web-App (auf dem Handy, nicht im Auto-Display).
+
 ## Dienste (Auswahl)
 
 | Dienst | Zweck |

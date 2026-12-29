@@ -4,7 +4,7 @@
   const { esc } = T.ui;
   const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
   const DOMAIN = { akku: 'sensor', reichweite: 'sensor', kilometerstand: 'sensor', restladezeit: 'sensor', aussentemperatur: 'sensor',
-    standort: 'device_tracker', handy: 'device_tracker', laedt: 'binary_sensor', stecker: 'binary_sensor', android_auto: 'binary_sensor', wetter: 'weather' };
+    standort: 'device_tracker', handy: 'device_tracker', laedt: 'binary_sensor', stecker: 'binary_sensor', android_auto: 'binary_sensor,input_boolean', wetter: 'weather' };
   let d = null, el = null, offen = new Set(['fahrer']), zurueckZu = 'fahrten', timer = null, warte = new Set(), status = '';
 
   /* ------------------------------------------------------------------ Hilfen */
@@ -31,7 +31,7 @@
   function zeigeStatus() { const s = el && el.querySelector('#e-status'); if (s) s.textContent = status; }
 
   function optionen(domain, aktuell, leer) {
-    const liste = (d.auswahl[domain] || []);
+    const liste = domain.split(',').flatMap(x => d.auswahl[x] || []);
     let html = leer ? `<option value="">${esc(leer)}</option>` : '';
     if (aktuell && !liste.some(x => x.id === aktuell)) html += `<option value="${esc(aktuell)}" selected>${esc(aktuell)} (nicht gefunden)</option>`;
     const gruppen = {};
@@ -120,7 +120,7 @@
           <select class="eingabe" data-pfad="${p}.fahrtart"><option value="">automatisch (Schalter/Zonen)</option>${buecher().map(b => `<option value="${esc(b.key)}"${b.key === f.fahrtart ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label>
         ${feld('Name', text(p + '.name'))}
         ${feld('Handy-Standort', auswahl(p + '.handy', 'device_tracker'))}
-        ${feld('Android Auto verbunden', auswahl(p + '.android_auto', 'binary_sensor'))}
+        ${feld('Android Auto / CarPlay verbunden', auswahl(p + '.android_auto', 'binary_sensor,input_boolean'), 'iPhone: Helfer (input_boolean), den ein Kurzbefehl bei CarPlay ein- und ausschaltet')}
         ${feld('Adress-Sensor (Abfahrt und Ziel)', auswahl(p + '.adresse', 'sensor', '– keiner –'))}
         ${o.fahrer.length > 1 ? `<button class="btn leise e-weg" data-weg="${p}">Fahrer entfernen</button>` : ''}</div>`;
     });

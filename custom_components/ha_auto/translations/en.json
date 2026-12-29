@@ -37,7 +37,7 @@
           "aussentemperatur": "Outside temperature (car)",
           "wetter": "Weather (fallback temperature)",
           "handy": "Phone location (Companion app, high accuracy)",
-          "android_auto": "Android Auto connected",
+          "android_auto": "Android Auto / CarPlay connected",
           "kwh_je_prozent": "Usable battery kWh per % (fallback)",
           "strecken_speichern": "Store driven routes (map and GPX per trip)",
           "fahrtenbuch_schatten": "Dry run: write logbook only to /media/auto_schatten/"
@@ -151,7 +151,7 @@
           "name": "Name",
           "fahrtart": "🚩 Fixed trip type for all trips with this phone",
           "handy": "Phone location (Companion app)",
-          "android_auto": "Android Auto connected (this phone's sensor)",
+          "android_auto": "Android Auto / CarPlay connected (this phone's sensor)",
           "adresse": "Phone's address sensor",
           "loeschen": "Delete this driver"
         }

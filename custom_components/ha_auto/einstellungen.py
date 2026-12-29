@@ -52,6 +52,7 @@ def erkennen(hass) -> dict:
         if e.device_id and not e.disabled_by:
             je_geraet.setdefault(e.device_id, []).append(e)
     autos, handys = [], []
+    carplay = next((s.entity_id for s in hass.states.async_all("input_boolean") if "carplay" in s.entity_id), None)
     for did, liste in je_geraet.items():
         g = devs.async_get(did)
         if not g:
@@ -82,6 +83,8 @@ def erkennen(hass) -> dict:
                 }.items() if v},
             })
         aa = such("binary_sensor", lambda e: "android_auto" in e.entity_id)
+        if not aa and carplay and any(e.platform == "mobile_app" for e in liste) and (g.manufacturer or "").lower() == "apple":
+            aa = carplay   # iPhone: Helfer, den ein Kurzbefehl bei CarPlay ein-/ausschaltet
         if aa and any(e.platform == "mobile_app" for e in liste):
             handys.append({
                 "name": g.name_by_user or g.name or did, "android_auto": aa,

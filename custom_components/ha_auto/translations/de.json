@@ -37,7 +37,7 @@
           "aussentemperatur": "Außentemperatur am Auto",
           "wetter": "Wetter (Ersatz für die Außentemperatur)",
           "handy": "Handy-Standort (Companion-App, hohe Genauigkeit)",
-          "android_auto": "Android Auto verbunden",
+          "android_auto": "Android Auto / CarPlay verbunden (iPhone: Helfer per Kurzbefehl)",
           "kwh_je_prozent": "Nutzbare Akku-kWh je % (Ersatzwert, solange nichts gelernt ist)",
           "strecken_speichern": "Fahrstrecken speichern (Karte und GPX je Fahrt in der App)",
           "fahrtenbuch_schatten": "Probelauf: Fahrtenbuch nur nach /media/auto_schatten/ schreiben"
@@ -151,7 +151,7 @@
           "name": "Name",
           "fahrtart": "🚩 Feste Fahrtart für alle Fahrten mit diesem Handy",
           "handy": "Handy-Standort (Companion-App)",
-          "android_auto": "Android Auto verbunden (Sensor dieses Handys)",
+          "android_auto": "Android Auto / CarPlay verbunden (Sensor bzw. Helfer dieses Handys)",
           "adresse": "Adress-Sensor des Handys (für Abfahrt und Ziel)",
           "loeschen": "Diesen Fahrer löschen"
         }

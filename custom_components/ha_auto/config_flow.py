@@ -23,7 +23,7 @@ from .konfig import ROLLEN, SCHALTER, ZAHLEN
 DOMAENEN = {
     "akku": "sensor", "reichweite": "sensor", "kilometerstand": "sensor", "standort": "device_tracker",
     "laedt": "binary_sensor", "stecker": "binary_sensor", "restladezeit": "sensor", "aussentemperatur": "sensor",
-    "wetter": "weather", "handy": "device_tracker", "android_auto": "binary_sensor",
+    "wetter": "weather", "handy": "device_tracker", "android_auto": ["binary_sensor", "input_boolean"],
 }
 TAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 ALLE = "_alle"
@@ -381,7 +381,7 @@ class HAAutoAppOptionsFlow(config_entries.OptionsFlow):
             (vol.Optional("handy", default=f["handy"]) if f.get("handy") else vol.Optional("handy")): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="device_tracker")),
             (vol.Optional("android_auto", default=f["android_auto"]) if f.get("android_auto") else vol.Optional("android_auto")):
-                selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
+                selector.EntitySelector(selector.EntitySelectorConfig(domain=["binary_sensor", "input_boolean"])),
             vol.Optional("adresse", description={"suggested_value": f.get("adresse")}): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="sensor")),
         }
