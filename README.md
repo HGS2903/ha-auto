@@ -16,7 +16,7 @@ Fahrtenbuch, Laden und Reichweite für dein E-Auto, speziell bei geringer Reichw
   was sich aus dem Verlauf eindeutig ableiten lässt. Vorher wird immer eine Sicherung (`.bak`) angelegt.
 - **Mail-Versand:** Fahrtenbücher als CSV oder Excel (.xlsx) per Mail – nach jeder Fahrt, täglich, wöchentlich, monatlich oder jährlich.
 - **Web-App** unter `https://<dein-ha>/ha_auto/`: Fahrten (mit Filter und Export), Laden, Verbrauch, Reichweite mit Ladesäulen-Karte,
-  Routenplanung mit Ladestopps, Fahrzeugdaten und eine Einstellungsseite.
+  Routenplanung mit Ladestopps, Fahrzeugdaten und eine Einstellungsseite. Bei den Ladesäulen wird der jeweils güstigste Tarif oben angezeigt und nach unten hin teurer. Beim Adhoc-Laden berechnet die Integration automatisch den umgerechneten Preis pro KwH auf die voraussichtliche Ladekapazität am Ankunftsort/Ladesäule (Anschlussgebühren werden umgelegt).
 - **Ladetarife:** Liste gängiger Ladekarten (Stand siehe `tarife.json`), eigene Tarife ergänzbar, Strompreis zu Hause einstellbar.
 - **Android-App mit Android Auto:** Akku, Reichweite, Ladesäulen in der Nähe, Route mit Ladestopps und Auswahl der Fahrtart direkt im Auto.
 
