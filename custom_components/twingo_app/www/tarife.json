@@ -1,0 +1,533 @@
+{
+ "stand": "29.12.2026",
+ "hinweis": "Ladekarten zur Auswahl in HA Auto → Konfigurieren → Ladetarife (Richtpreise, AC, ohne Gewähr; Preise ändern sich häufig – eigene Tarife lassen sich dort selbst eintragen) plus Ad-hoc-Laden an der Säule. Ad-hoc-Preise je Betreiber (AC) laut ladechef.de, Stand 21.–23.12.2026; bei Spannen wird mit der Mitte gerechnet. Unbekannter Betreiber: Preis aus OpenStreetMap, sonst Ø Deutschland (≈). „start“ = Gebühr je Ladevorgang in €, umgelegt auf die voraussichtlich geladenen kWh (Vollladung auf 100 % ab Akkustand bei Ankunft, kWh je % aus deinen Rechnungen nach Temperatur). Richtpreise ohne Gewähr; tarife.json kann jederzeit angepasst werden.",
+ "tarife": [
+  {
+   "name": "EnBW mobility+ S",
+   "grund": 0,
+   "eigen": 0.56,
+   "fremd": [
+    0.56,
+    0.89
+   ],
+   "netz": [
+    "enbw"
+   ],
+   "quelle": "EnBW / mydealz 11/2025",
+   "start": 0,
+   "netzpreise": [
+    {
+     "netz": [
+      "mark-e",
+      "mark e",
+      "enervie",
+      "ladenetz"
+     ],
+     "preis": 0.69,
+     "start": 0,
+     "quelle": "EnBW-App 24.12.2026, Mark-E-Säule Meinerzhagen",
+     "zusatz": "Blockiergebühr 0,10 €/min erst ab 4 Std. (max. 12 €)"
+    }
+   ]
+  },
+  {
+   "name": "Shell Recharge Basic",
+   "grund": 0,
+   "eigen": 0.52,
+   "eigenText": "ab 0,52",
+   "fremd": [
+    0.54,
+    null
+   ],
+   "netz": [
+    "shell",
+    "ubitricity"
+   ],
+   "quelle": "motor.com.de 2026",
+   "zusatz": "an manchen Säulen + 0,35 € je Ladevorgang (eingerechnet)",
+   "start": 0.35,
+   "sonder": [
+    {
+     "netz": [
+      "mark-e",
+      "mark e",
+      "enervie",
+      "ladenetz"
+     ],
+     "preis": 0.59,
+     "start": 1.19,
+     "zusatz": "an Mark-E-Säulen + 1,19 € Transaktionsgebühr (eingerechnet), Blockiergebühr 0,06 €/min",
+     "quelle": "Shell-App 24.12.2026"
+    }
+   ],
+   "netzpreise": [
+    {
+     "netz": [
+      "mark-e",
+      "mark e",
+      "enervie",
+      "ladenetz"
+     ],
+     "preis": 0.59,
+     "start": 1.19,
+     "quelle": "Shell-App 24.12.2026, Mark-E-Säule Meinerzhagen",
+     "zusatz": "+ 1,19 € Transaktionsgebühr (eingerechnet), Blockiergebühr 0,06 €/min"
+    }
+   ]
+  },
+  {
+   "name": "Vattenfall InCharge",
+   "grund": 0,
+   "eigen": 0.47,
+   "fremd": [
+    0.59,
+    null
+   ],
+   "netz": [
+    "vattenfall",
+    "incharge"
+   ],
+   "quelle": "electrive 03/2026 · emobility.energy",
+   "start": 0,
+   "sonder": [
+    {
+     "netz": [
+      "mark-e",
+      "mark e",
+      "enervie",
+      "ladenetz"
+     ],
+     "preis": 0.55,
+     "start": 0,
+     "zusatz": "Preis an Mark-E-Säulen laut deiner Quittung",
+     "quelle": "Quittung 19.12.2026"
+    }
+   ],
+   "netzpreise": [
+    {
+     "netz": [
+      "mark-e",
+      "mark e",
+      "enervie",
+      "ladenetz"
+     ],
+     "preis": 0.55,
+     "start": 0,
+     "quelle": "eigene Quittung 19.12.2026, Mark-E-Säule"
+    }
+   ]
+  },
+  {
+   "name": "EnBW mobility+ M",
+   "grund": 5.99,
+   "eigen": 0.46,
+   "fremd": [
+    0.56,
+    0.89
+   ],
+   "netz": [
+    "enbw"
+   ],
+   "quelle": "Ladekarten-Vergleiche Nov./Dez. 2026 (elektroautofahrer.net, e-autowelt.com, ladekarten-vergleichen.de)",
+   "start": 0
+  },
+  {
+   "name": "EnBW mobility+ L",
+   "grund": 11.99,
+   "eigen": 0.39,
+   "fremd": [
+    0.56,
+    0.89
+   ],
+   "netz": [
+    "enbw"
+   ],
+   "quelle": "Ladekarten-Vergleiche Nov./Dez. 2026 (elektroautofahrer.net, e-autowelt.com, ladekarten-vergleichen.de)",
+   "start": 0
+  },
+  {
+   "name": "ADAC e-Charge",
+   "grund": 0,
+   "eigen": 0.55,
+   "fremd": [
+    0.75,
+    null
+   ],
+   "netz": [
+    "aral pulse",
+    "aral"
+   ],
+   "quelle": "Ladekarten-Vergleiche Nov./Dez. 2026 (elektroautofahrer.net, e-autowelt.com, ladekarten-vergleichen.de)",
+   "start": 0,
+   "zusatz": "nur für ADAC-Mitglieder"
+  },
+  {
+   "name": "Aral pulse Klassik",
+   "grund": 0,
+   "eigen": 0.47,
+   "fremd": [
+    0.59,
+    null
+   ],
+   "netz": [
+    "aral pulse",
+    "aral"
+   ],
+   "quelle": "Ladekarten-Vergleiche Nov./Dez. 2026 (elektroautofahrer.net, e-autowelt.com, ladekarten-vergleichen.de)",
+   "start": 0
+  },
+  {
+   "name": "Maingau Autostrom",
+   "grund": 0,
+   "eigen": 0.52,
+   "fremd": [
+    0.72,
+    0.82
+   ],
+   "netz": [
+    "ionity",
+    "lidl",
+    "kaufland",
+    "edeka",
+    "jet",
+    "vattenfall"
+   ],
+   "quelle": "Ladekarten-Vergleiche Nov./Dez. 2026 (elektroautofahrer.net, e-autowelt.com, ladekarten-vergleichen.de)",
+   "start": 0,
+   "zusatz": "Niedrigpreis 0,52 (u. a. IONITY, Lidl, Kaufland, Edeka, Jet, Vattenfall), Standard 0,72, Hochpreis 0,82",
+   "netzpreise": [
+    {
+     "netz": [
+      "aral"
+     ],
+     "preis": 0.72,
+     "start": 0,
+     "quelle": "Ladekarten-Vergleiche Nov./Dez. 2026 (elektroautofahrer.net, e-autowelt.com, ladekarten-vergleichen.de)",
+     "zusatz": "Standardpreis"
+    },
+    {
+     "netz": [
+      "enbw",
+      "e.on",
+      "eon",
+      "ewe",
+      "allego",
+      "fastned"
+     ],
+     "preis": 0.82,
+     "start": 0,
+     "quelle": "Ladekarten-Vergleiche Nov./Dez. 2026 (elektroautofahrer.net, e-autowelt.com, ladekarten-vergleichen.de)",
+     "zusatz": "Hochpreis"
+    }
+   ]
+  },
+  {
+   "name": "Maingau Autostrom (Strom-/Gaskunden)",
+   "grund": 0,
+   "eigen": 0.42,
+   "fremd": [
+    0.62,
+    0.72
+   ],
+   "netz": [
+    "ionity",
+    "lidl",
+    "kaufland",
+    "edeka",
+    "jet",
+    "vattenfall"
+   ],
+   "quelle": "Ladekarten-Vergleiche Nov./Dez. 2026 (elektroautofahrer.net, e-autowelt.com, ladekarten-vergleichen.de)",
+   "start": 0,
+   "zusatz": "Vorteilspreis für Maingau-Strom- oder Gaskunden"
+  },
+  {
+   "name": "EWE Go",
+   "grund": 0,
+   "eigen": 0.52,
+   "fremd": [
+    0.62,
+    null
+   ],
+   "netz": [
+    "ewe"
+   ],
+   "quelle": "Ladekarten-Vergleiche Nov./Dez. 2026 (elektroautofahrer.net, e-autowelt.com, ladekarten-vergleichen.de)",
+   "start": 0
+  },
+  {
+   "name": "Elli Premium",
+   "grund": 17.99,
+   "eigen": 0.5,
+   "fremd": [
+    0.5,
+    null
+   ],
+   "netz": [],
+   "quelle": "Ladekarten-Vergleiche Nov./Dez. 2026 (elektroautofahrer.net, e-autowelt.com, ladekarten-vergleichen.de)",
+   "start": 0,
+   "zusatz": "AC 0,50 €/kWh"
+  }
+ ],
+ "adhoc": [
+  {
+   "name": "Mark-E / ENERVIE",
+   "netz": [
+    "mark-e",
+    "mark e",
+    "enervie",
+    "ladenetz"
+   ],
+   "von": 0.45,
+   "bis": null,
+   "preis": 0.45,
+   "start": 0.99,
+   "quelle": "Mark-E Tarifblatt (Ad-hoc AC 0,45 €/kWh + 0,99 € Startgebühr, 75 € Vorautorisierung)"
+  },
+  {
+   "name": "Sparkasse (Kierspe-Meinerzhagen / an Volme und Ruhr)",
+   "netz": [
+    "sparkasse",
+    "stadtsparkasse"
+   ],
+   "von": 0.64,
+   "bis": null,
+   "preis": 0.64,
+   "start": 0,
+   "quelle": "Angabe Nutzer 24.12.2026",
+   "nur_adhoc": true,
+   "hinweis": "Ladekarten (EnBW, Vattenfall, Shell) werden laut Nutzer nicht akzeptiert"
+  },
+  {
+   "name": "Westenergie (innogy)",
+   "netz": [
+    "westenergie",
+    "innogy"
+   ],
+   "von": 0.49,
+   "bis": 0.67,
+   "preis": 0.58,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "E.ON Drive",
+   "netz": [
+    "e.on",
+    "eon drive"
+   ],
+   "von": 0.58,
+   "bis": null,
+   "preis": 0.58,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "TankE (RheinEnergie)",
+   "netz": [
+    "tanke",
+    "rheinenergie"
+   ],
+   "von": 0.36,
+   "bis": 0.75,
+   "preis": 0.555,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "Westfalen Weser",
+   "netz": [
+    "westfalen weser"
+   ],
+   "von": 0.64,
+   "bis": null,
+   "preis": 0.64,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "DEW21",
+   "netz": [
+    "dew21"
+   ],
+   "von": 0.54,
+   "bis": null,
+   "preis": 0.54,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "Stadtwerke Düsseldorf",
+   "netz": [
+    "stadtwerke düsseldorf"
+   ],
+   "von": 0.48,
+   "bis": null,
+   "preis": 0.48,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "Stadtwerke Essen",
+   "netz": [
+    "stadtwerke essen"
+   ],
+   "von": 0.3,
+   "bis": 0.55,
+   "preis": 0.425,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "EnBW",
+   "netz": [
+    "enbw"
+   ],
+   "von": 0.68,
+   "bis": null,
+   "preis": 0.68,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "Allego",
+   "netz": [
+    "allego"
+   ],
+   "von": 0.48,
+   "bis": 0.6,
+   "preis": 0.54,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "Aral pulse",
+   "netz": [
+    "aral"
+   ],
+   "von": 0.61,
+   "bis": null,
+   "preis": 0.61,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "EWE Go",
+   "netz": [
+    "ewe go",
+    "ewe"
+   ],
+   "von": 0.6,
+   "bis": null,
+   "preis": 0.6,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "Maingau",
+   "netz": [
+    "maingau"
+   ],
+   "von": 0.54,
+   "bis": 0.56,
+   "preis": 0.55,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "Wirelane",
+   "netz": [
+    "wirelane"
+   ],
+   "von": 0.5,
+   "bis": null,
+   "preis": 0.5,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "Qwello",
+   "netz": [
+    "qwello"
+   ],
+   "von": 0.48,
+   "bis": 0.51,
+   "preis": 0.495,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "Lidl",
+   "netz": [
+    "lidl"
+   ],
+   "von": 0.48,
+   "bis": null,
+   "preis": 0.48,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "Kaufland",
+   "netz": [
+    "kaufland"
+   ],
+   "von": 0.48,
+   "bis": null,
+   "preis": 0.48,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "Aldi Süd",
+   "netz": [
+    "aldi süd",
+    "aldi sued"
+   ],
+   "von": 0.29,
+   "bis": 0.47,
+   "preis": 0.38,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "Vattenfall InCharge",
+   "netz": [
+    "vattenfall",
+    "incharge"
+   ],
+   "von": 0.18,
+   "bis": 0.79,
+   "preis": 0.47,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "TotalEnergies",
+   "netz": [
+    "totalenergies",
+    "total energies"
+   ],
+   "von": 0.4,
+   "bis": 1.01,
+   "preis": 0.705,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  },
+  {
+   "name": "Ubitricity",
+   "netz": [
+    "ubitricity"
+   ],
+   "von": 0.45,
+   "bis": 0.5,
+   "preis": 0.475,
+   "start": 0,
+   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+  }
+ ],
+ "adhoc_mittel_ac": {
+  "preis": 0.523,
+  "quelle": "ACE, Ø AC Deutschland 07/2026"
+ }
+}

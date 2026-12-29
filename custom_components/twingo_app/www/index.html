@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1bbcf1">
+<meta name="color-scheme" content="dark light">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>HA Auto</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+
+<!-- Anmeldung -->
+<section id="login" class="login" hidden>
+  <div class="login-card glass">
+    <img src="logo.svg" class="login-logo" alt="">
+    <h1>HA Auto</h1>
+    <p class="sub">Mit Home Assistant anmelden</p>
+    <p class="hinweis">Die Anmeldung läuft über die Anmeldeseite deines Home Assistant – mit Zwei-Faktor-Code, falls eingerichtet. Danach bleibst du angemeldet.</p>
+    <p class="fehler" id="l-fehler" hidden></p>
+    <button class="btn primaer" id="l-knopf" type="button">Mit Home Assistant anmelden</button>
+    <p class="fuss" id="l-server"></p>
+  </div>
+</section>
+
+<!-- App -->
+<main id="app" hidden>
+  <section class="seite" id="s-fahrten"></section>
+  <section class="seite" id="s-laden" hidden></section>
+  <section class="seite" id="s-verbrauch" hidden></section>
+  <section class="seite" id="s-reichweite" hidden></section>
+  <section class="seite" id="s-route" hidden></section>
+  <section class="seite" id="s-fahrzeug" hidden></section>
+  <section class="seite" id="s-einstellungen" hidden></section>
+</main>
+
+<nav id="tabs" class="tabs glass sechs" hidden>
+  <button data-seite="fahrten" class="aktiv"><svg viewBox="0 0 24 24"><path d="M3 17h2.5a2.5 2.5 0 0 0 5 0h3a2.5 2.5 0 0 0 5 0H21v-4l-2.3-4.6A2 2 0 0 0 16.9 7H9.6a2 2 0 0 0-1.6.8L5.5 11H4a1 1 0 0 0-1 1zm5-6 1.6-2.2h7.3L18.3 11z"/></svg><span>Fahrten</span></button>
+  <button data-seite="laden"><svg viewBox="0 0 24 24"><path d="M13.5 2 5 13.5h6L10 22l9-12.5h-6.2z"/></svg><span>Laden</span></button>
+  <button data-seite="verbrauch"><svg viewBox="0 0 24 24"><path d="M4 20V10h3v10zm6.5 0V4h3v16zM17 20v-7h3v7z"/></svg><span>Verbrauch</span></button>
+  <button data-seite="reichweite"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Reichweite</span></button>
+  <button data-seite="route"><svg viewBox="0 0 24 24"><path d="M6 2a3 3 0 0 0-1 5.83V17a5 5 0 0 0 10 0v-6a3 3 0 0 1 6 0v5.17A3 3 0 1 0 23 19a3 3 0 0 0-2-2.83V11a5 5 0 0 0-10 0v6a3 3 0 0 1-6 0V7.83A3 3 0 0 0 6 2z"/></svg><span>Route</span></button>
+  <button data-seite="fahrzeug"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 0 1 6.9 6h-3.1a4 4 0 0 0-7.6 0H5.1A7 7 0 0 1 12 5zm0 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-6.9 3h3.1a4 4 0 0 0 2.8 2.8v3.1A7 7 0 0 1 5.1 13zm7.9 5.9v-3.1a4 4 0 0 0 2.8-2.8h3.1a7 7 0 0 1-5.9 5.9z"/></svg><span>Fahrzeug</span></button>
+</nav>
+
+<div id="sheet-huelle" class="sheet-huelle" hidden><div id="sheet" class="sheet glass"></div></div>
+<div id="toast" class="toast glass" hidden></div>
+<input id="foto-input" type="file" accept="image/*" hidden>
+
+<script src="ha.js"></script>
+<script src="daten.js"></script>
+<script src="export.js"></script>
+<script src="ui.js"></script>
+<script src="tab-fahrten.js"></script>
+<script src="tab-laden.js"></script>
+<script src="tab-verbrauch.js"></script>
+<script src="tab-reichweite.js"></script>
+<script src="tab-route.js"></script>
+<script src="tab-fahrzeug.js"></script>
+<script src="einstellungen.js"></script>
+<script src="start.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,69 @@
+ladesaeulen_testen:
+  fields:
+    lat:
+      example: 50.9375
+    lon:
+      example: 6.9603
+    km:
+      example: 20
+reichweite_testen:
+  fields:
+    lat:
+      example: 50.9375
+    lon:
+      example: 6.9603
+    akku:
+      example: 84
+    rw:
+      example: 102
+belegung_testen:
+  fields:
+    lat:
+      example: 50.9375
+    lon:
+      example: 6.9603
+    km:
+      example: 30
+
+fahrtenbuch_vergleichen:
+  name: Fahrtenbuch vergleichen
+  description: Vergleicht das neue Fahrtenbuch (Schattenbetrieb, /media/auto_schatten) mit den bisherigen Fahrtenbuch-Dateien.
+
+routen_nachtragen:
+  name: Fahrstrecken nachtragen
+  description: Rekonstruiert für alle Fahrten ohne gespeicherte Strecke den Verlauf aus der HA-Historie (soweit vorhanden).
+
+fahrtenbuch_pruefen:
+  name: Fahrtenbücher prüfen
+  description: Prüft die Fahrten der letzten Tage auf Plausibilität, berichtigt Abfahrt/Ziel und Distanz und trägt fehlende Fahrten aus dem Verlauf nach (mit Sicherung und Vermerk).
+  fields:
+    tage:
+      name: Tage
+      description: Wie viele Tage zurück geprüft werden.
+      default: 14
+      selector:
+        number:
+          min: 1
+          max: 60
+    nur_anzeigen:
+      name: Nur anzeigen
+      description: Nichts ändern, nur berichten.
+      default: false
+      selector:
+        boolean:
+
+mail_testen:
+  name: Mailversand testen
+  description: Erzeugt die Mails der Versände zum Test. Mit „nur testen“ werden nur die Anhänge in /media/ha_auto_mail abgelegt, nichts wird gesendet.
+  fields:
+    kategorie:
+      name: Fahrtart
+      description: Fahrtart für den Test „nach jeder Fahrt“.
+      default: dienst
+      selector:
+        text:
+    nur_testen:
+      name: Nur testen
+      default: true
+      selector:
+        boolean:
