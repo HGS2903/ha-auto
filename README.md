@@ -138,4 +138,10 @@ Bitte die Nutzungsbedingungen dieser Dienste beachten; HA Auto fragt sie nur bei
 
 ## Lizenz
 
-MIT – siehe [LICENSE](LICENSE). „Home Assistant“ ist eine Marke der Open Home Foundation; dieses Projekt ist kein offizielles Projekt.
+[PolyForm Noncommercial 1.0.0](LICENSE.md) – Nutzung, Änderung und Weitergabe sind für **nicht-kommerzielle Zwecke** erlaubt
+(privat, Vereine, gemeinnützige Organisationen, Bildung). **Jede kommerzielle Nutzung ist untersagt**, z. B. Verkauf, Einbau in
+kostenpflichtige Produkte oder Dienste. Wer HA Auto weitergibt, muss die Lizenz und den Hinweis `Required Notice` mitgeben.
+
+Bis zum 29.12.2026, 23:25 Uhr stand ein früher Stand kurzzeitig unter der MIT-Lizenz; ab diesem Zeitpunkt gilt nur noch PolyForm Noncommercial.
+
+„Home Assistant“ ist eine Marke der Open Home Foundation; dieses Projekt ist kein offizielles Projekt.
