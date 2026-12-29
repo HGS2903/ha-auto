@@ -1,8 +1,8 @@
 # HA Auto
 
-Fahrtenbuch, Laden und Reichweite für dein E-Auto – als Integration für Home Assistant mit eigener Web-App.
+Fahrtenbuch, Laden und Reichweite für dein E-Auto, speziell bei geringer Reichweite – als Integration für Home Assistant mit eigener Web-App.
 
-> ⚠️ **Hinweis:** Diese Integration ist ein privates Hobbyprojekt und wurde zum großen Teil **mit KI (Claude) geschrieben**.
+> ⚠️ **Hinweis:** Diese Integration ist ein privates Hobbyprojekt und wurde zum großen Teil **mit KI geschrieben**.
 > Sie wird **ohne Support** und ohne Gewähr veröffentlicht. Nutzung auf eigenes Risiko – insbesondere ersetzt das
 > Fahrtenbuch keine steuerliche Beratung. Fehlermeldungen und Verbesserungen sind willkommen, eine Antwort ist aber nicht garantiert.
 
