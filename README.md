@@ -6,6 +6,14 @@ Fahrtenbuch, Laden und Reichweite für dein E-Auto, speziell bei geringer Reichw
 > Sie wird **ohne Support** und ohne Gewähr veröffentlicht. Nutzung auf eigenes Risiko – insbesondere ersetzt das
 > Fahrtenbuch keine steuerliche Beratung. Fehlermeldungen und Verbesserungen sind willkommen, eine Antwort ist aber nicht garantiert.
 
+## So sieht es aus
+
+| Fahrten | Laden | Verbrauch | Fahrzeug | Einstellungen |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/fahrten.jpg" width="170" alt="Fahrtenbuch"> | <img src="docs/screenshots/laden.jpg" width="170" alt="Ladevorgänge"> | <img src="docs/screenshots/verbrauch.jpg" width="170" alt="Verbrauch und Kosten"> | <img src="docs/screenshots/fahrzeug.jpg" width="170" alt="Fahrzeugdaten"> | <img src="docs/screenshots/einstellungen.jpg" width="170" alt="Einstellungsseite"> |
+
+<sub>Mit Beispieldaten erstellt.</sub>
+
 ## Was HA Auto macht
 
 - **Fahrtenbuch automatisch:** Eine Fahrt beginnt, wenn sich das Handy mit Android Auto verbindet, und endet 3 Minuten nach dem Trennen.
