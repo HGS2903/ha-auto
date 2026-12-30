@@ -223,9 +223,9 @@
       ${s.adr ? `<div class="lp-adr">${esc(s.adr)}</div>` : ''}
       ${liveText(liveZu(s))}
       ${erreichbar ? '' : '<div class="lp-osm" style="color:#ff9f9f">⚠ Mit dem aktuellen Akkustand voraussichtlich nicht erreichbar</div>'}
-      <div class="lp-info">${s.t2 === null ? 'Steckertyp nicht eingetragen' : `${s.t2}× Typ 2`}${s.kw ? ' · ' + esc(s.kw) : ''}${s.and && s.and.length ? ' · auch ' + esc(s.and.join(', ').replace(/type2_combo/g, 'CCS').replace(/chademo/g, 'CHAdeMO')) : ''}${dist !== null ? ` · ${fmt.zahl(dist, 1)} km Luftlinie` : ''}</div>
+      <div class="lp-info">${s.amtlich ? (s.t2 ? `${s.t2} Ladepunkt${s.t2 > 1 ? 'e' : ''}` : 'Ladepunkte (evtl. nur DC)') : s.t2 === null ? 'Steckertyp nicht eingetragen' : `${s.t2}× Typ 2`}${s.kw ? ' · ' + esc(s.kw) : ''}${s.and && s.and.length ? ' · auch ' + esc(s.and.join(', ').replace(/type2_combo/g, 'CCS').replace(/chademo/g, 'CHAdeMO')) : ''}${dist !== null ? ` · ${fmt.zahl(dist, 1)} km Luftlinie` : ''}</div>
       ${s.oh ? `<div class="lp-info">🕑 ${esc(s.oh)}</div>` : ''}
-      ${s.register ? `<div class="lp-osm schwach">Aus dem Ladesäulenregister der Bundesnetzagentur (nicht in OpenStreetMap) – Stecker nicht bekannt</div>` : ''}
+      ${s.amtlich ? `<div class="lp-osm schwach">Quelle: ${s.register ? 'Ladesäulenregister der Bundesnetzagentur' : esc(String(s.quelle || '').startsWith('DOT-NL') ? 'DOT-NL (Niederlande)' : String(s.quelle || '').startsWith('mobilithek') || /mobilithek/i.test(s.quelle || '') ? 'Mobilithek (Betreiberdaten)' : 'Live-Daten der Betreiber (' + (s.quelle || 'MobiData BW') + ')')}</div>` : '<div class="lp-osm schwach">Quelle: OpenStreetMap (hier gibt es keine amtlichen Daten)</div>'}
       ${s.doppelt && s.doppelt.length ? `<div class="lp-osm schwach">In OpenStreetMap mehrfach eingetragen (auch als „${esc(s.doppelt.join('“, „'))}“) – hier zusammengefasst</div>` : ''}
       ${s.pr ? `<div class="lp-osm">Preis laut OpenStreetMap: <b>${esc(s.pr)}</b></div>` : ''}
       ${s.fee === 'no' ? `<div class="lp-osm schwach">In OpenStreetMap als kostenlos eingetragen – oft veraltet, nicht eingerechnet</div>` : ''}
@@ -367,9 +367,10 @@
       }
       info.innerHTML = `<b>${fmt.zahl(rw)} km</b> Reichweite · Akku ${fmt.zahl(akku)} % · Ladesäulen werden geladen …`;
       const weit = flaeche && flaeche.polygon ? Math.max(...flaeche.polygon.map(p => karte.distance([auto.lat, auto.lon], p) / 1000)) : r;
-      const daten = await ladesaeulen(auto, Math.max(10, weit + 3));
+      /* Säulen kommen aus den Live-/Betreiberdaten: beides gleichzeitig laden (OSM nur noch fürs Ausland) */
+      const frisch = !belegung || Date.now() - belegungZeit > 110000;
+      const [daten] = await Promise.all([ladesaeulen(auto, Math.max(10, weit + 3)), frisch ? belegungLaden(auto, Math.max(10, weit + 3), false) : null]);
       zeichneSaeulen(daten, auto, info, rw);
-      if (!belegung || Date.now() - belegungZeit > 110000) belegungLaden(auto, Math.max(10, weit + 3), true);
     } catch (e) {
       info.textContent = 'Fehler: ' + e.message;
     } finally { laeuft = false; }
@@ -418,21 +419,26 @@
     return aus;
   }
 
-  /* Nur öffentlich zugängliche Säulen: OSM-Säulen bleiben, wenn ≤ 100 m ein Eintrag aus Ladesäulenregister (BNetzA),
-     Live-Daten oder Mobilithek liegt; Register-/Live-Standorte ohne OSM-Säule (≤ 80 m) kommen dazu. */
+  /* Ladesäulen nur aus amtlichen bzw. Betreiber-Quellen (Mobilithek, MobiData BW, Ladesäulenregister, DOT-NL).
+     OpenStreetMap nur noch im Ausland ohne solche Daten (z. B. Belgien), wenn ≤ 80 m kein amtlicher Standort liegt. */
   function nurRegistriert(liste) {
-    const alle = belegung && belegung.standorte;
-    if (!alle || !alle.length) return liste;
+    const alle = (belegung && belegung.standorte) || [];
     const m = (a, b) => karte.distance([a.lat, a.lon], [b.lat, b.lon]);
     const nah = (a, b, max) => Math.abs(a.lat - b.lat) < 0.002 && Math.abs(a.lon - b.lon) < 0.003 && m(a, b) <= max;
-    const aus = liste.filter(s => s.ausl || alle.some(b => nah(s, b, 100)));   // Ausland/Grenzsaum: kein deutsches Register
-    const neu = [];
-    for (const b of [...alle].sort((x, y) => (x.register ? 1 : 0) - (y.register ? 1 : 0))) {
-      if (liste.some(s => nah(s, b, 80)) || neu.some(x => nah(x, b, 50))) continue;
-      neu.push(b);
+    const amtlich = [];
+    for (const b of [...alle].sort((x, y) => ((x.register ? 2 : 0) + (x.adhoc ? 0 : 1)) - ((y.register ? 2 : 0) + (y.adhoc ? 0 : 1)))) {
+      const d = amtlich.find(x => nah(x, b, 50));
+      if (!d) { amtlich.push({ ...b }); continue; }
+      /* Register nennt den eigentlichen Betreiber (z. B. Mark-E), Live-Daten oft nur die Plattform (z. B. Ladenetz) */
+      if (b.register && b.op && !d.reg_op && !(d.op || '').toLowerCase().includes(b.op.toLowerCase())) d.reg_op = b.op;
     }
-    for (const b of neu) aus.push({ id: 'r' + b.lat + '_' + b.lon, lat: b.lat, lon: b.lon, n: b.op || 'Ladesäule', op: b.op || '',
-      br: b.op || '', adr: b.adr || '', t2: null, kw: b.kw ? b.kw + ' kW' : '', and: [], fee: '', pr: '', oh: '', acc: 'yes', register: true });
+    const aus = liste.filter(s => s.ausl && !amtlich.some(b => nah(s, b, 80)));
+    for (const b of amtlich) {
+      const punkte = (b.frei || 0) + (b.belegt || 0) + (b.gestoert || 0) + (b.unbekannt || 0);
+      aus.push({ id: 'r' + b.lat + '_' + b.lon, lat: b.lat, lon: b.lon, n: b.reg_op || b.op || 'Ladesäule', op: b.reg_op || b.op || '',
+        br: b.op || '', adr: b.adr || '', t2: !b.kw || b.kw <= 43 ? (punkte || 1) : null, kw: b.kw ? b.kw + ' kW' : '', and: [],
+        fee: '', pr: '', oh: '', acc: 'yes', register: !!b.register, amtlich: true, quelle: b.preisquelle || b.quelle || '' });
+    }
     return aus;
   }
 

@@ -184,8 +184,12 @@ Android-Auto-Ansicht. Das gibt es auf dem iPhone nur in der Web-App (auf dem Han
 
 ## Datenquellen
 
-Ladesäulen und Belegung: [MobiData BW](https://www.mobidata-bw.de/) (Open Data), für die Niederlande [NDW](https://opendata.ndw.nu/).
-Karten, Adresssuche und Routen: [OpenStreetMap](https://www.openstreetmap.org/copyright) (Nominatim, Photon, Overpass, Valhalla).
+Ladesäulen, Belegung und Ad-hoc-Preise kommen **nur aus amtlichen bzw. Betreiber-Quellen**:
+[MobiData BW](https://www.mobidata-bw.de/) (Open Data, bundesweit, inkl. Ladesäulenregister der Bundesnetzagentur),
+optional die [Mobilithek](https://mobilithek.info/) (AFIR-Daten der Betreiber, eigener Zugang und separate Integration nötig)
+und für die Niederlande [NDW/DOT-NL](https://opendata.ndw.nu/). Ladesäulen aus OpenStreetMap werden nur noch im Ausland
+ohne solche Daten (z. B. Belgien) angezeigt und sind dann als „Quelle: OpenStreetMap“ gekennzeichnet.
+Karten, Adresssuche und Routen: [OpenStreetMap](https://www.openstreetmap.org/copyright) (Nominatim, Photon, Valhalla).
 Bitte die Nutzungsbedingungen dieser Dienste beachten; HA Auto fragt sie nur bei Bedarf und zwischengespeichert ab.
 
 ## Bekannte Einschränkungen

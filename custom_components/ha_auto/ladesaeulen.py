@@ -94,6 +94,14 @@ def _schreiben(pfad, daten):
     os.replace(tmp, pfad)
 
 
+def _ganz_deutschland(schluessel: str) -> bool:
+    """Kachel liegt vollständig sicher in Deutschland (Raster aus ausland.py, 5×5 Punkte geprüft)."""
+    from . import ausland  # noqa: PLC0415
+    i, j = (int(x) for x in schluessel.split("_"))
+    return all(ausland.lage(i * KACHEL_LAT + a * KACHEL_LAT / 4, j * KACHEL_LON + b * KACHEL_LON / 4) == 1
+               for a in range(5) for b in range(5))
+
+
 def _kacheln_fuer(lat, lon, km):
     dlat = km / 111.0
     dlon = km / (111.0 * max(0.2, math.cos(math.radians(lat))))
@@ -159,7 +167,8 @@ async def holen(hass, session: aiohttp.ClientSession, lat: float, lon: float, km
     if _kacheln is None:
         _kacheln = await hass.async_add_executor_job(_lesen, _pfad(hass))
     jetzt = time.time()
-    noetig = _kacheln_fuer(lat, lon, km)
+    # Seit 30.12.2026: OpenStreetMap nur noch im Ausland ohne amtliche Daten → Kacheln ganz in Deutschland gar nicht laden
+    noetig = [k for k in _kacheln_fuer(lat, lon, km) if not _ganz_deutschland(k)]
     fehlend, alt = [], []
     for k in noetig:
         eintrag = _kacheln.get(k)

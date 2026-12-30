@@ -193,46 +193,47 @@ def mit_mobilithek(hass, ergebnis: dict, lat: float, lon: float, km: float) -> d
 
 
 def nur_registriert(osm: list[dict], standorte: list[dict], max_m: float = 100.0) -> list[dict]:
-    """Nur öffentlich zugängliche Säulen: OSM-Säulen bleiben, wenn ≤ max_m ein Eintrag aus Ladesäulenregister,
-    MobiData-Live-Daten oder Mobilithek liegt. Register-/Live-Standorte ohne OSM-Säule daneben kommen als eigene
-    Einträge dazu (Quelle „register“). Ohne Standortdaten (Abruf fehlgeschlagen) bleibt die OSM-Liste unverändert."""
-    if not standorte:
-        return osm
+    """Ladesäulen nur aus amtlichen bzw. Betreiber-Quellen (seit 30.12.2026, Wunsch: OSM ist zu oft falsch):
+    Mobilithek, MobiData BW (Live-Daten) und Ladesäulenregister der BNetzA, in den Niederlanden DOT-NL.
+    OpenStreetMap-Säulen bleiben nur im Ausland ohne solche Daten (z. B. Belgien), wenn ≤ 80 m kein amtlicher Standort liegt.
+    Amtliche Standorte werden untereinander ≤ 50 m zusammengefasst (Live-Quellen vor Register)."""
     def schluessel(la, lo):
         return math.floor(la * 500), math.floor(lo * 300)
+
+    def nah(a, b, m):
+        return math.hypot((a["lat"] - b["lat"]) * 111000, (a["lon"] - b["lon"]) * 70000) <= m
+
+    amtlich: list[dict] = []
     raster: dict[tuple[int, int], list[dict]] = {}
-    for b in standorte:
-        raster.setdefault(schluessel(b["lat"], b["lon"]), []).append(b)
+    for b in sorted(standorte or [], key=lambda x: (x.get("register", False), not x.get("adhoc"))):
+        a, c = schluessel(b["lat"], b["lon"])
+        doppelt = next((x for i in (-1, 0, 1) for j in (-1, 0, 1) for x in raster.get((a + i, c + j), []) if nah(x, b, 50)), None)
+        if doppelt is not None:
+            # Register nennt den eigentlichen Betreiber (z. B. Mark-E), Live-Daten oft nur die Plattform (z. B. Ladenetz)
+            if b.get("register") and b.get("op") and not doppelt.get("reg_op") and b["op"].lower() not in (doppelt.get("op") or "").lower():
+                doppelt["reg_op"] = b["op"]
+            continue
+        b = dict(b)
+        amtlich.append(b)
+        raster.setdefault((a, c), []).append(b)
     aus = []
     from . import ausland  # noqa: PLC0415
     for s in osm:
-        if s.get("ausl") or not ausland.sicher_deutschland(s["lat"], s["lon"]):
-            aus.append(s)          # Ausland/Grenzsaum: kein deutsches Register → nicht filtern
-            continue
+        if not (s.get("ausl") or not ausland.sicher_deutschland(s["lat"], s["lon"])):
+            continue                          # Deutschland: nur amtliche Daten
         a, c = schluessel(s["lat"], s["lon"])
-        treffer = [b for i in (-1, 0, 1) for j in (-1, 0, 1) for b in raster.get((a + i, c + j), [])
-                   if math.hypot((b["lat"] - s["lat"]) * 111000, (b["lon"] - s["lon"]) * 70000) <= max_m]
-        if treffer:
-            aus.append(s)
-    # Register-/Live-Standorte, neben denen (≤ 80 m) keine OSM-Säule liegt, als eigene Einträge ergänzen
-    # (z. B. Sparkasse Zur Alten Post, ~95 m neben Mark-E Volmestraße 1); untereinander ≤ 50 m zusammenfassen.
-    osm_raster: dict[tuple[int, int], list[dict]] = {}
-    for s in osm:
-        osm_raster.setdefault(schluessel(s["lat"], s["lon"]), []).append(s)
-    neu_liste: list[dict] = []
-    for b in sorted(standorte, key=lambda x: x.get("register", False)):   # Live-Quellen zuerst
-        a, c = schluessel(b["lat"], b["lon"])
-        if any(math.hypot((s["lat"] - b["lat"]) * 111000, (s["lon"] - b["lon"]) * 70000) <= 80
-               for i in (-1, 0, 1) for j in (-1, 0, 1) for s in osm_raster.get((a + i, c + j), [])):
-            continue
-        if any(math.hypot((x["lat"] - b["lat"]) * 111000, (x["lon"] - b["lon"]) * 70000) <= 50 for x in neu_liste):
-            continue
-        neu_liste.append(b)
-    for b in neu_liste:
+        if any(nah(x, s, 80) for i in (-1, 0, 1) for j in (-1, 0, 1) for x in raster.get((a + i, c + j), [])):
+            continue                          # Ausland mit amtlichem Standort daneben (z. B. NL): der gilt
+        aus.append(s)
+    for b in amtlich:
         k = (round(b["lat"], 4), round(b["lon"], 4))
         punkte = b.get("frei", 0) + b.get("belegt", 0) + b.get("gestoert", 0) + b.get("unbekannt", 0)
-        aus.append({"id": f"r{k[0]}_{k[1]}", "lat": b["lat"], "lon": b["lon"], "n": b.get("op") or "Ladesäule",
-                    "op": b.get("op") or "", "br": b.get("op") or "", "adr": b.get("adr") or "", "t2": None,
-                    "kw": f"{b['kw']} kW" if b.get("kw") else "", "and": [], "cap": str(punkte or ""),
-                    "fee": "", "pr": "", "oh": "", "acc": "yes", "register": True})
+        kw = b.get("kw")
+        aus.append({"id": f"r{k[0]}_{k[1]}", "lat": b["lat"], "lon": b["lon"], "n": b.get("reg_op") or b.get("op") or "Ladesäule",
+                    "op": b.get("reg_op") or b.get("op") or "", "br": b.get("op") or "", "adr": b.get("adr") or "",
+                    # AC bis 43 kW hat nach AFIR Typ 2; darüber kann es eine reine DC-Säule sein → unbekannt
+                    "t2": (punkte or 1) if not kw or kw <= 43 else None,
+                    "kw": f"{kw} kW" if kw else "", "and": [], "cap": str(punkte or ""),
+                    "fee": "", "pr": "", "oh": "", "acc": "yes", "register": bool(b.get("register")),
+                    "amtlich": True, "quelle": b.get("preisquelle") or b.get("quelle") or ""})
     return aus
