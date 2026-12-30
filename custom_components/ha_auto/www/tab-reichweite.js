@@ -111,7 +111,7 @@
     const liste = (nurAd ? [] : (tarife.tarife || [])).filter(t => !t.grund || t.meine).map(t => {
       const eigen = passt(t.netz || []);
       const sonder = (t.sonder || []).find(x => passt(x.netz || []));   /* belegter Preis an bestimmten Betreibern */
-      if (sonder) return zeile({ name: t.name, preis: sonder.preis, text: fmt.eur(sonder.preis, 2), grund: t.grund, meine: t.meine, eigen: false, zusatz: sonder.zusatz }, sonder.start);
+      if (sonder) return zeile({ name: t.name, preis: sonder.preis, text: fmt.eur(sonder.preis, 2), grund: t.grund, meine: t.meine, eigen: false, an: sonder.an, zusatz: sonder.zusatz }, sonder.start);
       if (eigen) return zeile({ name: t.name, preis: t.eigen, text: t.eigenText ? t.eigenText + ' €' : fmt.eur(t.eigen, 2), grund: t.grund, meine: t.meine, eigen: true, zusatz: t.zusatz }, t.start);
       const np = (t.netzpreise || []).find(n => passt(n.netz || []));   // belegter Preis für genau dieses Netz
       if (np) return zeile({ name: t.name, preis: np.preis, text: fmt.eur(np.preis, 2), grund: t.grund, meine: t.meine, eigen: false,
@@ -232,12 +232,15 @@
       <div class="lp-info schwach">Preise je kWh bei Vollladung auf 100 % (~${fmt.zahl(ladeKwh(s), 0)} kWh), günstigster oben</div>
       <table class="lp-tab">${p.map(x => `<tr class="${x.preis === best ? 'bester' : ''}"><td>${x.preis === best ? '★ ' : ''}${esc(x.name)}${x.zusatz ? `<small>${esc(x.zusatz)}</small>` : ''}</td><td>${x.text}<small>${x.an || (x.eigen ? 'eigenes Netz' : 'Roaming')}</small></td></tr>`).join('')}</table>
       ${mittel ? `<div class="lp-info">Dein bisheriger Ø an Ladesäulen: <b>${fmt.eur(mittel, 3)}</b>/kWh</div>` : ''}
+      ${T.mama ? '' : `<button class="btn glasknopf lp-preise" style="width:100%;margin-top:8px">✏️ Kartenpreise für ${esc(s.op || s.n || 'diesen Betreiber')} eintragen</button>`}
       </div><div class="lp-leiste"><i></i></div></div>
       <div class="lp-fuss"><button class="lp-nav" data-app="google">In Google Maps navigieren</button>
         <button class="lp-nav lp-nav2" data-app="osmand">Mit OsmAnd navigieren</button>
         ${T.mama ? '' : '<div class="lp-hinweis">Ist die Säule komplett belegt, geht es zur nächsten freien – unterwegs meldet sich der Ladewächter.</div>'}</div>`;
     el.querySelector('.lp-zu').onclick = e => { e.stopPropagation(); karte.closePopup(); };
     el.querySelectorAll('.lp-nav').forEach(b => b.onclick = e => { e.stopPropagation(); navigieren(s, b.dataset.app); });
+    const pb = el.querySelector('.lp-preise');
+    if (pb) pb.onclick = e => { e.stopPropagation(); karte.closePopup(); preiseEintragen(s); };
     scrollleiste(el);
     return el;
   }
@@ -468,6 +471,42 @@
     const alt = daten.status === 'laedt' ? ` · <span class="geschaetzt">lädt weitere Gebiete (${daten.kacheln - daten.fehlend}/${daten.kacheln}) …</span>` : '';
     info.innerHTML = daten.fehler && !n ? `<b>${fmt.zahl(rw)} km</b> Reichweite · <span class="geschaetzt">${esc(daten.fehler)}</span>`
       : `<b>${fmt.zahl(rw)} km</b> ${D.laut()}${poly ? ` · realistisch Ø ${fmt.zahl(flaecheCache.km_strasse_mittel)} km Straße` : ' · <span class="geschaetzt">genaue Fläche wird berechnet …</span>'} · ${n} erreichbare Ladesäulen${guenstig ? ` · ohne Abo ab ${fmt.eur(guenstig.preis)}/kWh` : ''}${alt}`;
+  }
+
+  /* Eigene Kartenpreise je Betreiber eintragen (gelten für alle Säulen dieses Betreibers, vor allen anderen Angaben) */
+  async function preiseEintragen(s) {
+    let einst;
+    try { einst = await T.ha.api('/api/ha_auto/einstellungen'); } catch (e) { T.ui.toast('Einstellungen nicht abrufbar: ' + e.message); return; }
+    if (!einst.admin) { T.ui.toast('Nur Administratoren können Preise eintragen'); return; }
+    const liste = einst.optionen.eigene_preise || [];
+    const betreiber = s.op || s.n || '';
+    const karten = (tarife.tarife || []).filter(t => t.meine || !t.grund).map(t => t.name);
+    const alt = name => liste.find(p => p.karte === name && String(p.betreiber).toLowerCase() === betreiber.toLowerCase()) || {};
+    const z = x => x === undefined || x === null || x === '' ? '' : String(x).replace('.', ',');
+    const sh = T.ui.sheet(`<h3>Kartenpreise eintragen</h3>
+      <p class="unter">Trag ein, was dir die App des Anbieters an einer Säule dieses Betreibers anzeigt. Der Preis gilt dann für <b>alle</b> Säulen dieses Betreibers und geht allen anderen Angaben vor. Leer lassen = nicht eintragen.</p>
+      <label class="feld"><span>Betreiber (mehrere mit Komma)</span><input class="eingabe" id="ep-betr" value="${esc(betreiber)}"></label>
+      ${karten.map((k, i) => { const a = alt(k); return `<div class="e-karte" style="margin:10px 0"><b>${esc(k)}</b>${a.datum ? `<small class="unter"> · eingetragen am ${a.datum.split('-').reverse().join('.')}</small>` : ''}
+        <div class="e-zwei" style="display:flex;gap:8px"><label class="feld" style="flex:1"><span>€/kWh</span><input class="eingabe" inputmode="decimal" data-ep="${i}" data-feld="preis" value="${z(a.preis)}" placeholder="z. B. 0,55"></label>
+        <label class="feld" style="flex:1"><span>Startgebühr €</span><input class="eingabe" inputmode="decimal" data-ep="${i}" data-feld="start" value="${z(a.start || '')}" placeholder="0"></label></div></div>`; }).join('')}
+      <button class="btn primaer" id="ep-ok" style="width:100%">Speichern</button>`);
+    sh.querySelector('#ep-ok').onclick = async () => {
+      const neuBetr = sh.querySelector('#ep-betr').value.trim();
+      if (!neuBetr) { T.ui.toast('Bitte einen Betreiber angeben'); return; }
+      const zahl = x => { const v = parseFloat(String(x).replace(',', '.')); return isNaN(v) ? null : v; };
+      const rest = liste.filter(p => String(p.betreiber).toLowerCase() !== betreiber.toLowerCase() && String(p.betreiber).toLowerCase() !== neuBetr.toLowerCase());
+      karten.forEach((k, i) => {
+        const preis = zahl(sh.querySelector(`[data-ep="${i}"][data-feld="preis"]`).value);
+        const start = zahl(sh.querySelector(`[data-ep="${i}"][data-feld="start"]`).value) || 0;
+        if (preis) rest.push({ karte: k, betreiber: neuBetr, preis, start });
+      });
+      try {
+        await T.ha.api('/api/ha_auto/einstellungen', { method: 'POST', body: JSON.stringify({ optionen: { eigene_preise: rest } }) });
+        tarife = null; await tarifeLaden();
+        T.ui.zu(); T.ui.toast('Preise gespeichert');
+        if (karte && ebenen && ladeDaten) zeichneSaeulen(ladeDaten, standort(), document.querySelector('#rw-info'), D.num(D.e('reichweite')));
+      } catch (e) { T.ui.toast('Nicht gespeichert: ' + e.message); }
+    };
   }
 
   function tarifSheet() {

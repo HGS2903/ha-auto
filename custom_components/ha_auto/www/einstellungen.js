@@ -86,6 +86,17 @@
         <button class="btn leise e-weg" data-weg="eigene_tarife.${i}">Tarif löschen</button></div>`;
     });
     h += '<button class="btn glasknopf klein" data-neu="eigene_tarife">＋ Eigenen Tarif eintragen</button>';
+    h += '<h4 class="e-h4">Eigene Kartenpreise je Betreiber</h4><p class="e-erkl">Was dir die App deines Anbieters an einer Säule zeigt, z. B. Vattenfall an Mark-E-Säulen. Gilt für alle Säulen dieses Betreibers und geht allen anderen Angaben vor. Schneller geht es im Säulen-Fenster der Karte („✏️ Kartenpreise eintragen“).</p>';
+    const kartenNamen = d.karten.map(k => k.name).concat((o.eigene_tarife || []).map(t => t.name));
+    (o.eigene_preise || []).forEach((p, i) => {
+      const q = `eigene_preise.${i}`, alt = p.datum && (Date.now() - new Date(p.datum)) / 864e5 > 92;
+      h += `<div class="e-karte">${feld('Ladekarte', `<select class="eingabe" data-pfad="${q}.karte">${kartenNamen.map(n => `<option${n === p.karte ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`)}
+        ${feld('Betreiber der Säulen (mehrere mit Komma)', text(q + '.betreiber', 'z. B. Mark-E'))}
+        <div class="e-zwei">${feld('Preis (€/kWh)', zahl(q + '.preis'))}${feld('Startgebühr (€)', zahl(q + '.start'))}</div>
+        ${p.datum ? `<small class="e-hinweis">${alt ? '⚠ ' : ''}eingetragen am ${p.datum.split('-').reverse().join('.')}${alt ? ' – bitte prüfen, älter als 3 Monate' : ''}</small>` : ''}
+        <button class="btn leise e-weg" data-weg="${q}">Preis löschen</button></div>`;
+    });
+    h += '<button class="btn glasknopf klein" data-neu="eigene_preise">＋ Kartenpreis eintragen</button>';
     const n = wahl.length + (o.eigene_tarife || []).length;
     return bereich('tarife', '⚡', 'Ladetarife & Strompreise', `${n} ${n === 1 ? 'Karte' : 'Karten'} · zu Hause ${String(Math.round((o.strompreis || 0) * 10000) / 100).replace('.', ',')} ct`, h);
   }
@@ -229,6 +240,7 @@
     if (b.dataset.neu) {
       const k = b.dataset.neu;
       if (k === 'eigene_tarife') (o.eigene_tarife = o.eigene_tarife || []).push({ name: 'Eigener Tarif', eigen: 0.5, netz: '', start: 0, grund: 0 });
+      if (k === 'eigene_preise') (o.eigene_preise = o.eigene_preise || []).push({ karte: (Array.isArray(o.tarife) && o.tarife[0]) || (d.karten[0] || {}).name || '', betreiber: '', preis: '', start: 0 });
       if (k === 'fahrtarten') { o.fahrtarten.push({ name: 'Neue Fahrtart' }); offen.add('fahrtarten.' + (o.fahrtarten.length - 1)); }
       if (k === 'mail') { o.mail.push({ name: 'Neuer Versand', buecher: ['_alle'], intervall: 'monatlich', format: 'xlsx', dienst: '' }); offen.add('mail.' + (o.mail.length - 1)); }
       if (k === 'fahrer') o.fahrer.push({ name: 'Neues Handy', handy: '', android_auto: '', adresse: '' });

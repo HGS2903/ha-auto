@@ -14,6 +14,7 @@ import re
 from aiohttp import web
 
 from homeassistant.components.http import HomeAssistantView
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from . import konfig
@@ -21,7 +22,7 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 ERLAUBT = set(konfig.ROLLEN) | set(konfig.ZAHLEN) | set(konfig.SCHALTER) | {
-    "fahrtarten", "mail", "fahrer", "tarife", "strompreis", "eigene_tarife"}
+    "fahrtarten", "mail", "fahrer", "tarife", "strompreis", "eigene_tarife", "eigene_preise"}
 AUTO_PLATTFORMEN = ["renault", "tesla_fleet", "teslemetry", "tessie", "volkswagen_we_connect_id", "volkswagencarnet",
                     "kia_uvo", "hyundai_kia_connect", "bmw_connected_drive", "mercedes_me", "polestar_api", "nissan_leaf",
                     "skodaconnect", "myskoda", "audiconnect", "smart", "mg_saic", "toyota", "ford", "peugeot", "psa_car_controller"]
@@ -140,6 +141,7 @@ def _optionen(entry) -> dict:
     if not o.get("fahrer"):
         o["fahrer"] = konfig.fahrer()
     o.setdefault("eigene_tarife", [])
+    o.setdefault("eigene_preise", [])
     o.setdefault("strompreis", konfig.STROMPREIS_STANDARD)
     return o
 
@@ -175,6 +177,20 @@ def _pruefen(neu: dict) -> dict:
                     t.pop(k, None) if k == "fremd" else t.__setitem__(k, 0)
                 else:
                     t[k] = float(str(t[k]).replace(",", "."))
+    if "eigene_preise" in neu:
+        liste = []
+        for p in neu["eigene_preise"] or []:
+            try:
+                preis = float(str(p.get("preis", "")).replace(",", "."))
+            except ValueError:
+                preis = 0
+            try:
+                start = float(str(p.get("start") or 0).replace(",", "."))
+            except ValueError:
+                start = 0
+            liste.append({"karte": str(p.get("karte") or ""), "betreiber": str(p.get("betreiber") or "").strip(),
+                          "preis": round(preis, 4) if 0 < preis < 5 else "", "start": round(max(0, start), 2), "datum": p.get("datum") or ""})
+        neu["eigene_preise"] = liste
     if "fahrer" in neu:
         neu["fahrer"] = [f for f in neu["fahrer"] if f.get("name") and f.get("handy") and f.get("android_auto")]
         for f in neu["fahrer"]:
@@ -216,6 +232,12 @@ class HAAutoEinstellungenView(HomeAssistantView):
             return self.json({"fehler": "kein JSON"}, status_code=400)
         neu = _pruefen({k: v for k, v in neu.items() if k in ERLAUBT})
         o = dict(entry.options)
+        if "eigene_preise" in neu:   # Datum nur bei neuem oder geändertem Preis setzen
+            heute = dt_util.now().date().isoformat()
+            alt = {(a.get("karte"), str(a.get("betreiber", "")).lower()): a for a in o.get("eigene_preise") or []}
+            for p in neu["eigene_preise"]:
+                a = alt.get((p["karte"], p["betreiber"].lower()))
+                p["datum"] = a.get("datum") or heute if a and a.get("preis") == p["preis"] and a.get("start", 0) == p["start"] else heute
         o.update(neu)
         hass.config_entries.async_update_entry(entry, options=o)
         _LOGGER.info("HA Auto: Einstellungen in der App geändert: %s", ", ".join(sorted(neu)))

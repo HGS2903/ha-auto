@@ -5,6 +5,8 @@ Fehlt eine Option, gilt der Standard bzw. die automatische Erkennung.
 """
 from __future__ import annotations
 
+from datetime import date
+
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
@@ -163,7 +165,43 @@ def tarife_filtern(daten: dict) -> dict:
     eigene = [tarif_eintrag(t) for t in eigene_tarife()]
     namen = {t["name"] for t in eigene}
     neu["tarife"] = [t for t in katalog if t.get("name") not in namen] + eigene
+    # Selbst eingetragene Kartenpreise je Betreiber gehen allen anderen Angaben vor („sonder“ wird zuerst geprüft)
+    heute = date.today()
+    for p in eigene_preise():
+        t = next((x for x in neu["tarife"] if x.get("name") == p["karte"]), None)
+        if t is None:
+            continue
+        try:
+            alter = (heute - date.fromisoformat(p.get("datum") or heute.isoformat())).days
+        except ValueError:
+            alter = 0
+        tag = (p.get("datum") or heute.isoformat()).split("-")
+        zusatz = f"selbst eingetragen am {tag[2]}.{tag[1]}.{tag[0]}" if len(tag) == 3 else "selbst eingetragen"
+        if alter > ALT_TAGE:
+            zusatz += " – bitte prüfen, älter als 3 Monate"
+        t["sonder"] = [{"netz": betreiber_stichworte(p["betreiber"]), "preis": p["preis"], "start": p.get("start") or 0,
+                        "zusatz": zusatz, "an": "selbst eingetragen", "quelle": "selbst eingetragen"}] + list(t.get("sonder") or [])
     return neu
+
+
+ALT_TAGE = 92
+
+
+def betreiber_stichworte(text: str) -> list[str]:
+    """„Mark-E, Enervie“ → ['mark-e', 'mark e', 'enervie'] (Bindestrich und Leerzeichen gleichwertig)."""
+    aus = []
+    for w in str(text or "").lower().split(","):
+        w = w.strip()
+        for v in (w, w.replace("-", " "), w.replace(" ", "-")):
+            if v and v not in aus:
+                aus.append(v)
+    return aus
+
+
+def eigene_preise() -> list[dict]:
+    """Selbst eingetragene Kartenpreise: [{karte, betreiber, preis, start, datum}]."""
+    w = _werte.get("eigene_preise")
+    return [dict(p) for p in w if isinstance(p, dict) and p.get("karte") and p.get("betreiber") and p.get("preis")] if isinstance(w, list) else []
 
 
 def strompreis() -> float:

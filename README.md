@@ -32,6 +32,10 @@ Fahrtenbuch, Laden und Reichweite für dein E-Auto, speziell bei geringer Reichw
 - **Web-App** unter `https://<dein-ha>/ha_auto/`: Fahrten (mit Filter und Export), Laden, Verbrauch, Reichweite mit Ladesäulen-Karte,
   Routenplanung mit Ladestopps, Fahrzeugdaten und eine Einstellungsseite. Bei den Ladesäulen wird der jeweils güstigste Tarif oben angezeigt und nach unten hin teurer. Beim Adhoc-Laden berechnet die Integration automatisch den umgerechneten Preis pro KwH auf die voraussichtliche Ladekapazität am Ankunftsort/Ladesäule (Anschlussgebühren werden umgelegt).
 - **Ladetarife:** Liste gängiger Ladekarten (Stand siehe `tarife.json`), eigene Tarife ergänzbar, Strompreis zu Hause einstellbar.
+- **Eigene Kartenpreise je Betreiber:** Was die App deines Ladekarten-Anbieters an einer Säule anzeigt (z. B. Vattenfall an
+  Mark-E-Säulen), lässt sich im Säulen-Fenster der Karte (✏️ *Kartenpreise eintragen*) oder in den Einstellungen eintragen. Der Preis gilt
+  für alle Säulen dieses Betreibers und geht allen anderen Angaben vor; Einträge älter als 3 Monate werden als „bitte prüfen“ markiert.
+  Kartenpreise je Säule sind nicht als offene Daten verfügbar – ohne Eintrag zeigt HA Auto den Listenpreis aus `tarife.json`.
 - **Android-App mit Android Auto:** Akku, Reichweite, Ladesäulen in der Nähe, Route mit Ladestopps und Auswahl der Fahrtart direkt im Auto.
 
 ## Voraussetzungen
