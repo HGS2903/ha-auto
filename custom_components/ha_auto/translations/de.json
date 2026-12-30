@@ -40,7 +40,8 @@
           "android_auto": "Android Auto / CarPlay verbunden (iPhone: Helfer per Kurzbefehl)",
           "kwh_je_prozent": "Nutzbare Akku-kWh je % (Ersatzwert, solange nichts gelernt ist)",
           "strecken_speichern": "Fahrstrecken speichern (Karte und GPX je Fahrt in der App)",
-          "fahrtenbuch_schatten": "Probelauf: Fahrtenbuch nur nach /media/auto_schatten/ schreiben"
+          "fahrtenbuch_schatten": "Probelauf: Fahrtenbuch nur nach /media/auto_schatten/ schreiben",
+          "community_preise": "Kartenpreise anderer HA-Auto-Nutzer verwenden (Community, von GitHub)"
         }
       },
       "fahrten": {

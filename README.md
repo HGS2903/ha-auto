@@ -36,6 +36,12 @@ Fahrtenbuch, Laden und Reichweite für dein E-Auto, speziell bei geringer Reichw
   Mark-E-Säulen), lässt sich im Säulen-Fenster der Karte (✏️ *Kartenpreise eintragen*) oder in den Einstellungen eintragen. Der Preis gilt
   für alle Säulen dieses Betreibers und geht allen anderen Angaben vor; Einträge älter als 3 Monate werden als „bitte prüfen“ markiert.
   Kartenpreise je Säule sind nicht als offene Daten verfügbar – ohne Eintrag zeigt HA Auto den Listenpreis aus `tarife.json`.
+- **Community-Kartenpreise:** Eingetragene Preise lassen sich mit anderen HA-Auto-Nutzern teilen (🌍 *teilen* → vorausgefülltes
+  [Formular auf GitHub](https://github.com/HGS2903/ha-auto/issues/new?template=kartenpreis.yml), GitHub-Konto nötig). Eine automatische Prüfung
+  übernimmt einen Preis in [`community/preise.json`](community/preise.json), sobald **zwei verschiedene Nutzer** denselben Wert gemeldet haben
+  (0,20–1,50 €/kWh, höchstens ±50 % neben dem Listenpreis). HA Auto lädt die Datei zweimal täglich; die Preise erscheinen als
+  „Community-Preis, gemeldet am …“. Eigene Einträge gehen vor. Abschaltbar in den Einstellungen. Gespeichert wird nur ein gekürzter Hash
+  des GitHub-Namens, um doppelte Melder zu erkennen.
 - **Android-App mit Android Auto:** Akku, Reichweite, Ladesäulen in der Nähe, Route mit Ladestopps und Auswahl der Fahrtart direkt im Auto.
 
 ## Voraussetzungen

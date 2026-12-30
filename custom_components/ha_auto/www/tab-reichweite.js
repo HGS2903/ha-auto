@@ -473,6 +473,14 @@
       : `<b>${fmt.zahl(rw)} km</b> ${D.laut()}${poly ? ` · realistisch Ø ${fmt.zahl(flaecheCache.km_strasse_mittel)} km Straße` : ' · <span class="geschaetzt">genaue Fläche wird berechnet …</span>'} · ${n} erreichbare Ladesäulen${guenstig ? ` · ohne Abo ab ${fmt.eur(guenstig.preis)}/kWh` : ''}${alt}`;
   }
 
+  /* Link auf das GitHub-Formular „Kartenpreis melden“, vorausgefüllt */
+  function teilenLink(p) {
+    const q = new URLSearchParams({ template: 'kartenpreis.yml', title: `Kartenpreis: ${p.karte} bei ${p.betreiber}`, karte: p.karte,
+      betreiber: p.betreiber, preis: String(p.preis).replace('.', ','), start: p.start ? String(p.start).replace('.', ',') : '', land: 'DE' });
+    return 'https://github.com/HGS2903/ha-auto/issues/new?' + q.toString();
+  }
+  T.teilenLink = teilenLink;
+
   /* Eigene Kartenpreise je Betreiber eintragen (gelten für alle Säulen dieses Betreibers, vor allen anderen Angaben) */
   async function preiseEintragen(s) {
     let einst;
@@ -503,8 +511,12 @@
       try {
         await T.ha.api('/api/ha_auto/einstellungen', { method: 'POST', body: JSON.stringify({ optionen: { eigene_preise: rest } }) });
         tarife = null; await tarifeLaden();
-        T.ui.zu(); T.ui.toast('Preise gespeichert');
         if (karte && ebenen && ladeDaten) zeichneSaeulen(ladeDaten, standort(), document.querySelector('#rw-info'), D.num(D.e('reichweite')));
+        const neu = rest.filter(p => p.betreiber === neuBetr);
+        if (!neu.length) { T.ui.zu(); T.ui.toast('Preise gespeichert'); return; }
+        T.ui.sheet(`<h3>✓ Gespeichert</h3><p class="unter">Magst du die Preise mit anderen HA-Auto-Nutzern teilen? Das öffnet ein ausgefülltes Formular auf GitHub (Konto nötig). Übernommen wird ein Preis, sobald ihn ein zweiter Nutzer gleich meldet.</p>
+          ${neu.map(p => `<a class="btn glasknopf" style="display:block;text-align:center;margin:8px 0" target="_blank" rel="noopener" href="${teilenLink(p)}">🌍 ${esc(p.karte)} · ${fmt.eur(p.preis, 2)} teilen</a>`).join('')}
+          <button class="btn leise" id="ep-fertig" style="width:100%">Nicht teilen</button>`).querySelector('#ep-fertig').onclick = () => T.ui.zu();
       } catch (e) { T.ui.toast('Nicht gespeichert: ' + e.message); }
     };
   }

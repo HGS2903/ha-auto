@@ -1,0 +1,58 @@
+name: Kartenpreis melden
+description: Preis einer Ladekarte an Säulen eines bestimmten Betreibers – wird nach Prüfung für alle HA-Auto-Nutzer übernommen
+title: "Kartenpreis: "
+labels: ["kartenpreis"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Trag ein, was dir die **App deines Ladekarten-Anbieters** an einer Säule anzeigt (Preis für AC-Laden).
+        Die Meldung wird automatisch geprüft. Übernommen wird ein Preis, sobald **zwei verschiedene Nutzer** denselben Wert gemeldet haben.
+        Bitte keine persönlichen Daten eintragen.
+  - type: dropdown
+    id: karte
+    attributes:
+      label: Ladekarte
+      options:
+        - "EnBW mobility+ S"
+        - "Shell Recharge Basic"
+        - "Vattenfall InCharge"
+        - "EnBW mobility+ M"
+        - "EnBW mobility+ L"
+        - "ADAC e-Charge"
+        - "Aral pulse Klassik"
+        - "Maingau Autostrom"
+        - "Maingau Autostrom (Strom-/Gaskunden)"
+        - "EWE Go"
+        - "Elli Premium"
+    validations:
+      required: true
+  - type: input
+    id: betreiber
+    attributes:
+      label: Betreiber der Säule
+      description: So wie er in der App oder an der Säule steht, z. B. Mark-E, Stadtwerke Lüdenscheid, Aldi Süd
+    validations:
+      required: true
+  - type: input
+    id: preis
+    attributes:
+      label: Preis in €/kWh
+      placeholder: "0,55"
+    validations:
+      required: true
+  - type: input
+    id: start
+    attributes:
+      label: Startgebühr je Ladevorgang in € (falls vorhanden)
+      placeholder: "0"
+  - type: input
+    id: land
+    attributes:
+      label: Land
+      placeholder: DE
+  - type: textarea
+    id: hinweis
+    attributes:
+      label: Hinweis (optional)
+      description: z. B. Blockiergebühr, nur an bestimmten Standorten

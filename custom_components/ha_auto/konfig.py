@@ -34,6 +34,7 @@ ZAHLEN: dict[str, tuple[float, str]] = {
 SCHALTER: dict[str, tuple[bool, str]] = {
     "strecken_speichern": (True, "Fahrstrecken speichern (Karte und GPX je Fahrt in der App)"),
     "fahrtenbuch_schatten": (False, "Probelauf: Fahrtenbuch nur nach /media/auto_schatten/ schreiben"),
+    "community_preise": (True, "Kartenpreise anderer HA-Auto-Nutzer verwenden (von GitHub, zweimal täglich)"),
 }
 
 # Fahrtarten (Reihenfolge = Vorrang bei gedrückten Schaltern und Prüfreihenfolge der Automatik).
@@ -165,23 +166,48 @@ def tarife_filtern(daten: dict) -> dict:
     eigene = [tarif_eintrag(t) for t in eigene_tarife()]
     namen = {t["name"] for t in eigene}
     neu["tarife"] = [t for t in katalog if t.get("name") not in namen] + eigene
-    # Selbst eingetragene Kartenpreise je Betreiber gehen allen anderen Angaben vor („sonder“ wird zuerst geprüft)
+    # Vorrang („sonder“ wird zuerst geprüft): selbst eingetragene Preise, dann Community-Preise, dann die Tabelle
     heute = date.today()
-    for p in eigene_preise():
-        t = next((x for x in neu["tarife"] if x.get("name") == p["karte"]), None)
-        if t is None:
-            continue
+    extra: dict[str, list] = {}
+
+    def eintrag(p: dict, art: str) -> dict:
         try:
             alter = (heute - date.fromisoformat(p.get("datum") or heute.isoformat())).days
         except ValueError:
             alter = 0
         tag = (p.get("datum") or heute.isoformat()).split("-")
-        zusatz = f"selbst eingetragen am {tag[2]}.{tag[1]}.{tag[0]}" if len(tag) == 3 else "selbst eingetragen"
+        wann = f"{tag[2]}.{tag[1]}.{tag[0]}" if len(tag) == 3 else ""
+        if art == "eigen":
+            zusatz, an = f"selbst eingetragen am {wann}", "selbst eingetragen"
+        else:
+            n = p.get("meldungen") or 2
+            zusatz, an = f"Community-Preis, gemeldet am {wann} ({n} Meldungen)", "Community"
         if alter > ALT_TAGE:
             zusatz += " – bitte prüfen, älter als 3 Monate"
-        t["sonder"] = [{"netz": betreiber_stichworte(p["betreiber"]), "preis": p["preis"], "start": p.get("start") or 0,
-                        "zusatz": zusatz, "an": "selbst eingetragen", "quelle": "selbst eingetragen"}] + list(t.get("sonder") or [])
+        return {"netz": betreiber_stichworte(p["betreiber"]), "preis": p["preis"], "start": p.get("start") or 0,
+                "zusatz": zusatz, "an": an, "quelle": an}
+
+    eigen_schluessel = set()
+    for p in eigene_preise():
+        extra.setdefault(p["karte"], []).append(eintrag(p, "eigen"))
+        eigen_schluessel.add((p["karte"], str(p["betreiber"]).lower().replace("-", " ").strip()))
+    if schalter("community_preise"):
+        for p in _community:
+            if (p["karte"], str(p["betreiber"]).lower().replace("-", " ").strip()) not in eigen_schluessel:
+                extra.setdefault(p["karte"], []).append(eintrag(p, "community"))
+    for t in neu["tarife"]:
+        if t.get("name") in extra:
+            t["sonder"] = extra[t["name"]] + list(t.get("sonder") or [])
     return neu
+
+
+_community: list[dict] = []
+
+
+def community_setzen(preise: list[dict]) -> None:
+    """Von community.py geladene Preise übernehmen."""
+    global _community
+    _community = [dict(p) for p in preise or []]
 
 
 ALT_TAGE = 92

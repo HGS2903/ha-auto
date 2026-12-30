@@ -1,0 +1,43 @@
+name: Kartenpreise übernehmen
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: kartenpreise
+  cancel-in-progress: false
+
+jobs:
+  pruefen:
+    if: contains(github.event.issue.labels.*.name, 'kartenpreis')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Meldung prüfen und preise.json neu berechnen
+        id: pruefen
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMMER: ${{ github.event.issue.number }}
+          ISSUE_AUTOR: ${{ github.event.issue.user.login }}
+          ISSUE_ZEIT: ${{ github.event.issue.created_at }}
+        run: python .github/scripts/kartenpreis.py
+      - name: Änderungen speichern
+        run: |
+          git config user.name "HA Auto Kartenpreise"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add community/
+          git diff --cached --quiet || (git commit -m "Kartenpreis aus #${{ github.event.issue.number }}" && git push)
+      - name: Antwort und Issue schließen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue comment ${{ github.event.issue.number }} --repo ${{ github.repository }} --body-file antwort.md
+          gh issue close ${{ github.event.issue.number }} --repo ${{ github.repository }}

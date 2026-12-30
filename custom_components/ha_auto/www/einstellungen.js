@@ -94,9 +94,11 @@
         ${feld('Betreiber der Säulen (mehrere mit Komma)', text(q + '.betreiber', 'z. B. Mark-E'))}
         <div class="e-zwei">${feld('Preis (€/kWh)', zahl(q + '.preis'))}${feld('Startgebühr (€)', zahl(q + '.start'))}</div>
         ${p.datum ? `<small class="e-hinweis">${alt ? '⚠ ' : ''}eingetragen am ${p.datum.split('-').reverse().join('.')}${alt ? ' – bitte prüfen, älter als 3 Monate' : ''}</small>` : ''}
+        ${p.preis && p.betreiber && T.teilenLink ? `<a class="btn leise" target="_blank" rel="noopener" href="${T.teilenLink(p)}">🌍 Mit anderen teilen (GitHub)</a>` : ''}
         <button class="btn leise e-weg" data-weg="${q}">Preis löschen</button></div>`;
     });
     h += '<button class="btn glasknopf klein" data-neu="eigene_preise">＋ Kartenpreis eintragen</button>';
+    h += schalter('community_preise', 'Kartenpreise anderer HA-Auto-Nutzer verwenden (Community, von GitHub)');
     const n = wahl.length + (o.eigene_tarife || []).length;
     return bereich('tarife', '⚡', 'Ladetarife & Strompreise', `${n} ${n === 1 ? 'Karte' : 'Karten'} · zu Hause ${String(Math.round((o.strompreis || 0) * 10000) / 100).replace('.', ',')} ct`, h);
   }

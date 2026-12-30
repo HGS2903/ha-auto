@@ -411,7 +411,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.data[DOMAIN]["ladewaechter"].starten()   # nach Neuladen des Eintrags
         if hass.data[DOMAIN].get("fahrtenbuch"):
             hass.data[DOMAIN]["fahrtenbuch"].starten()
-        for teil in ("routen", "pruefung", "mail"):
+        for teil in ("routen", "pruefung", "mail", "community"):
             if hass.data[DOMAIN].get(teil):
                 await hass.data[DOMAIN][teil].starten()
     if not hass.data.get(DOMAIN):
@@ -449,8 +449,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         from .mail import Mailversand  # noqa: PLC0415
         mailversand = Mailversand(hass)
         await mailversand.starten()
+        from .community import Community  # noqa: PLC0415
+        community = Community(hass, f"{DOMAIN}_community")
+        await community.starten()
         hass.data[DOMAIN] = {"ladewaechter": waechter, "fahrtenbuch": fb, "routen": routen, "pruefung": pruefung,
-                             "mail": mailversand}
+                             "mail": mailversand, "community": community}
 
         async def mail_testen(aufruf):
             """Mails zum Test erzeugen (nur_testen: Anhänge ablegen, nichts senden)."""
@@ -712,4 +715,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     ml = (hass.data.get(DOMAIN) or {}).get("mail") if isinstance(hass.data.get(DOMAIN), dict) else None
     if ml:
         ml.stoppen()
+    cm = (hass.data.get(DOMAIN) or {}).get("community") if isinstance(hass.data.get(DOMAIN), dict) else None
+    if cm:
+        cm.stoppen()
     return True

@@ -40,7 +40,8 @@
           "android_auto": "Android Auto / CarPlay connected",
           "kwh_je_prozent": "Usable battery kWh per % (fallback)",
           "strecken_speichern": "Store driven routes (map and GPX per trip)",
-          "fahrtenbuch_schatten": "Dry run: write logbook only to /media/auto_schatten/"
+          "fahrtenbuch_schatten": "Dry run: write logbook only to /media/auto_schatten/",
+          "community_preise": "Use charge card prices reported by other HA Auto users (community, from GitHub)"
         }
       },
       "fahrten": {
