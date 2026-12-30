@@ -1,3 +1,5 @@
+<img src="docs/logo.png" alt="HA Auto" width="96" align="right">
+
 # HA Auto
 
 Fahrtenbuch, Laden und Reichweite für dein E-Auto, speziell bei geringer Reichweite – als Integration für Home Assistant mit eigener Web-App.
