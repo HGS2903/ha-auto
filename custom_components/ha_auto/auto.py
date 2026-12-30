@@ -44,10 +44,10 @@ def _tarife(pfad):
         return {}
 
 
-def _bester_preis(s, tarife, kwh=15.0, mk=None):
+def _bester_preis(s, tarife, kwh=15.0, mk=None, live_op=""):
     """Günstigster Preis (Karten mit Grundgebühr nur, wenn es die eigenen sind) (wie die Farbe auf der Karte): (Preis, Text) oder (None, Grund).
     mk = Ad-hoc-AC-Tarif des Betreibers aus der Mobilithek ({kwh, min, start, min_ab}) – geht vor Tabelle und Ø."""
-    text = " ".join(str(s.get(k) or "") for k in ("op", "br", "n")).lower()
+    text = " ".join([str(s.get(k) or "") for k in ("op", "br", "n")] + [live_op or ""]).lower()   # Betreiber aus Live-Daten zählt mit
     passt = lambda netz: any(n in text for n in netz or [])  # noqa: E731
     kandidaten = []
     ad = next((a for a in tarife.get("adhoc", []) if passt(a.get("netz"))), None)
@@ -203,7 +203,7 @@ class HAAutoAutoView(HomeAssistantView):
                 continue
             live = _naechster(mobi_raster, s["lat"], s["lon"], 90)
             mk = ((live or {}).get("adhoc") or {}).get("ac")
-            preis, text = _bester_preis(s, tarife, max(1.0, (100 - (akku or 50)) * 0.2), mk)
+            preis, text = _bester_preis(s, tarife, max(1.0, (100 - (akku or 50)) * 0.2), mk, (live or {}).get("op") or "")
             liste.append({"name": s.get("n") or s.get("op") or "Ladesäule", "betreiber": s.get("op") or "",
                           "adresse": s.get("adr") or "", "lat": s["lat"], "lon": s["lon"],
                           "km": round(_abstand((lat, lon), (s["lat"], s["lon"])), 1), "typ2": s.get("t2"),

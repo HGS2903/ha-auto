@@ -104,7 +104,8 @@
       return { ...x, preis: eff, basis: x.preis, start, text: `≈ ${fmt.eur(eff, 2)}`,
         zusatz: `${x.text} + ${fmt.eur(start, 2)}/Vorgang bei ~${fmt.zahl(kwh, 0)} kWh` };
     };
-    const text = [s.op, s.br, s.n].filter(Boolean).join(' ').toLowerCase();
+    const live = liveZu(s);   // Live-/Mobilithek-Standort daneben: dessen Betreiber zählt mit (OSM nennt oft keinen)
+    const text = [s.op, s.br, s.n, live && live.op].filter(Boolean).join(' ').toLowerCase();
     const passt = netz => netz.some(n => text.includes(n));
     const nurAd = (tarife.adhoc || []).find(a => a.nur_adhoc && passt(a.netz || []));   // Säule nimmt keine Ladekarten
     const liste = (nurAd ? [] : (tarife.tarife || [])).filter(t => !t.grund || t.meine).map(t => {
@@ -122,7 +123,6 @@
     /* Ad-hoc an der Säule (Bank-/Kreditkarte): Betreiberpreis, sonst OSM-Preis, sonst Ø Deutschland (nur Orientierung) */
     const ad = (tarife.adhoc || []).find(a => passt(a.netz || []));
     /* echter Ad-hoc-Tarif des Betreibers aus der Mobilithek (AFIR, brutto) – geht vor Tabelle und OSM */
-    const live = liveZu(s);
     const mk = live && live.adhoc && live.adhoc.ac;   // Planung für AC-Laden – DC-Preise gelten nicht
     const mkDauer = kwh / Math.min(22, live && live.kw || 22) / 0.9 * 60;   // Minuten am Ladepunkt (AC max. 22 kW)
     const mkMin = mk && mk.min ? mk.min * Math.max(0, mkDauer - (mk.min_ab || 0)) / kwh : 0;

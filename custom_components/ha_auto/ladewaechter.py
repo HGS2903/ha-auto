@@ -69,7 +69,7 @@ def _eur(x: float) -> str:
 def preisliste(s: dict, tarife: dict, kwh: float, live: dict | None) -> list[dict]:
     """Wie preise() in tab-reichweite.js: alle Tarife ohne Grundgebühr, Startgebühr auf kWh umgelegt, sortiert."""
     kwh = max(1.0, kwh)
-    text = " ".join(str(s.get(k) or "") for k in ("op", "br", "n")).lower()
+    text = " ".join([str(s.get(k) or "") for k in ("op", "br", "n")] + [str((live or {}).get("op") or "")]).lower()   # Betreiber aus Live-Daten zählt mit
     passt = lambda netz: any(n in text for n in netz or [])  # noqa: E731
 
     def zeile(name, preis, detail, start=0.0):
