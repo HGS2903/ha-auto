@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import shutil
 import statistics
 import time
@@ -34,10 +35,18 @@ NAH_M = 100            # Handy höchstens so weit vom geparkten Auto
 MIN_PARK_S = 300       # so lange muss eine Adresse neben dem Auto gemeldet worden sein
 LUECKE_KM = 2          # fehlende km ab hier gelten als Lücke
 AA_PAUSE_S = 180
+SCHEIN_GPS_KM = 0.3    # Scheinfahrt: höchstens so viel GPS-Strecke …
+SCHEIN_M = 250         # … und das Handy höchstens so weit vom Startpunkt (Einkäufe einladen, Handy im Auto ohne Fahrt)
+SCHEIN_MAX_MIN = 20    # … und höchstens so lange verbunden
 
 
 def _norm(adr: str) -> str:
     return (adr or "").lower().replace(", deutschland", "").replace(" ", "").strip()
+
+
+def _gps_aus_notiz(notiz: str) -> float | None:
+    m = re.search(r"GPS (\d+(?:[.,]\d+)?) km", notiz or "")
+    return float(m.group(1).replace(",", ".")) if m else None
 
 
 def _zahl(t) -> float | None:
@@ -53,6 +62,7 @@ class Fahrt:
     def __init__(self, datei: str, nr: int, felder: list[str]) -> None:
         self.datei, self.nr = datei, nr
         self.geaendert = False
+        self.loeschen = False
         if len(felder) > 11:      # Notiz mit „;“ hat die Spalten verschoben: Notizteile wieder zusammenfügen
             felder = felder[:9] + [" · ".join(x.strip() for x in felder[9:-1] if x.strip())] + [felder[-1]]
             self.geaendert = True
@@ -159,9 +169,15 @@ class Pruefung:
             else:
                 zeilen = [KOPF, ""]
             alt = dateien.get(datei, [])
+            weg = set()
             for f in fahrten:
                 if f.datei == datei and f.geaendert and f.nr < len(zeilen) and f.nr < len(alt) and zeilen[f.nr] == alt[f.nr]:
-                    zeilen[f.nr] = ";".join(f.f)
+                    if f.loeschen:
+                        weg.add(f.nr)
+                    else:
+                        zeilen[f.nr] = ";".join(f.f)
+            if weg:
+                zeilen = [z for i, z in enumerate(zeilen) if i not in weg]
             for d, f in neue:
                 if d != datei:
                     continue
@@ -235,6 +251,20 @@ class Pruefung:
         adr, sek = max(dauer.items(), key=lambda kv: kv[1])
         return adr if sek >= MIN_PARK_S else None
 
+    def _bewegung_m(self, fahrer: dict, s: datetime, e: datetime) -> float | None:
+        """Größter Abstand des Handys vom ersten Punkt zwischen s und e (None = zu wenig Daten)."""
+        handy = self._verlauf(fahrer.get("handy") or konfig.e("handy"), s - timedelta(seconds=60), e + timedelta(seconds=60), True)
+        pk = []
+        for z in handy:
+            try:
+                if float(z.attributes.get("gps_accuracy", 999)) <= 100 and z.attributes.get("latitude") is not None:
+                    pk.append((float(z.attributes["latitude"]), float(z.attributes["longitude"])))
+            except (TypeError, ValueError):
+                continue
+        if len(pk) < 2:
+            return None
+        return max((distance(pk[0][0], pk[0][1], p[0], p[1]) or 0) for p in pk[1:])
+
     def _fehlende_fahrten(self, fahrer: dict, s: datetime, e: datetime) -> list[dict]:
         """AA-Verbindungen mit Bewegung zwischen zwei Fahrten: [{start, ende, gps_km, von, nach}]."""
         from .routen import _ausduennen, _km, _ordnen, _punkt  # noqa: PLC0415
@@ -296,6 +326,25 @@ class Pruefung:
         for f in fahrten:
             if f.geaendert:
                 korrekturen.append(f"{f.text()}: Spalten der Notiz repariert")
+        # 0. Scheinfahrten: Android Auto verbunden, ohne dass das Auto bewegt wurde (z. B. Einkäufe eingeladen)
+        alle, schein = fahrten, []
+        for f in fahrten:
+            if f.km_ab is None or f.km_an is None or abs(f.km_an - f.km_ab) > 0.5:
+                continue
+            if f.ende - f.start > timedelta(minutes=SCHEIN_MAX_MIN):
+                continue
+            g = _gps_aus_notiz(f.f[9])
+            if g is not None and g >= SCHEIN_GPS_KM:
+                continue
+            m = self._bewegung_m(fahrer_von(f), f.start, f.ende)
+            if m is None and g is None:
+                continue                              # nichts bekannt: lieber stehen lassen
+            if m is not None and m > SCHEIN_M:
+                continue
+            f.loeschen = f.geaendert = True
+            schein.append(f)
+            korrekturen.append(f"{f.text()}: Scheinfahrt entfernt (Android Auto verbunden, Auto stand; {f.f[3]}, {f.datei})")
+        fahrten = [f for f in fahrten if not f.loeschen]
         for f in fahrten:                                  # 3. innerhalb einer Fahrt
             if f.km_ab is not None and f.km_an is not None:
                 d = round(f.km_an - f.km_ab)
@@ -317,7 +366,10 @@ class Pruefung:
             elif abs(luecke) <= 1:                         # 1. Auto stand: Abfahrt = Ankunft
                 if _norm(a.f[4]) == _norm(b.f[3]):
                     continue
-                park = self._parkadresse(fahrer_von(b), a.ende, b.start)
+                # Wo das Handy beim Verbinden mit Android Auto war, stand das Auto: mehrere gleiche Angaben zählen zuerst
+                kand = [p.f[3] for p in schein if a.ende <= p.start <= b.start] + [b.f[3]]
+                park = next((x for x in kand if x and sum(_norm(y) == _norm(x) for y in kand) >= 2), None)
+                park = park or self._parkadresse(fahrer_von(b), a.ende, b.start)
                 if not park:
                     hinweise.append(f"{b.text()}: Abfahrt „{b.f[3]}“ passt nicht zur Ankunft davor „{a.f[4]}“ (Verlauf reicht nicht zur Klärung)")
                     continue
@@ -345,7 +397,7 @@ class Pruefung:
                     neue.append((konfig.PRIVAT["datei"], neu))
                     korrekturen.append(f"Fahrt {neu.text()} nachgetragen ({zeile[3]} → {zeile[4]}, {zeile[8]} km, Privat)")
 
-        geschrieben = [] if nur_anzeigen or not (korrekturen or neue) else self._schreiben(dateien, fahrten, neue)
+        geschrieben = [] if nur_anzeigen or not (korrekturen or neue) else self._schreiben(dateien, alle, neue)
         neu_h = [h for h in hinweise if h not in self.gemeldet]
         return {"geprueft": len(fahrten), "korrekturen": korrekturen, "hinweise": hinweise, "neue_hinweise": neu_h,
                 "dateien": geschrieben, "nur_anzeigen": nur_anzeigen}

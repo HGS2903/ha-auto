@@ -22,6 +22,10 @@ Fahrtenbuch, Laden und Reichweite für dein E-Auto, speziell bei geringer Reichw
   und Uhrzeit oder fest nach Handy/Fahrer. Für jede Fahrtart legt HA Auto einen Schalter `switch.ha_auto_fahrtart_<name>` an.
 - **Plausibilitätsprüfung:** Nach jeder Fahrt und nachts prüft HA Auto die Einträge (Lücken, Adressen, Überschneidungen) und korrigiert,
   was sich aus dem Verlauf eindeutig ableiten lässt. Vorher wird immer eine Sicherung (`.bak`) angelegt.
+- **Scheinverbindungen:** Verbindet sich das Handy mit Android Auto, ohne dass das Auto bewegt wird (z. B. beim Einladen von
+  Einkäufen), entsteht keine Fahrt. Bereits eingetragene Scheinfahrten (0 km, kaum GPS-Strecke, Handy blieb am Auto)
+  entfernt die Prüfung; die Adresse, an der das Auto dabei stand, korrigiert das Ziel der Fahrt davor. Das Ziel einer Fahrt
+  wird beim Trennen von Android Auto gemerkt, nicht erst 3 Minuten später, wenn man schon zu Fuß unterwegs ist.
 - **Mail-Versand:** Fahrtenbücher als CSV oder Excel (.xlsx) per Mail – nach jeder Fahrt, täglich, wöchentlich, monatlich oder jährlich.
 - **Web-App** unter `https://<dein-ha>/ha_auto/`: Fahrten (mit Filter und Export), Laden, Verbrauch, Reichweite mit Ladesäulen-Karte,
   Routenplanung mit Ladestopps, Fahrzeugdaten und eine Einstellungsseite. Bei den Ladesäulen wird der jeweils güstigste Tarif oben angezeigt und nach unten hin teurer. Beim Adhoc-Laden berechnet die Integration automatisch den umgerechneten Preis pro KwH auf die voraussichtliche Ladekapazität am Ankunftsort/Ladesäule (Anschlussgebühren werden umgelegt).

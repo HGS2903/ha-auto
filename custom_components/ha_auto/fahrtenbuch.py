@@ -71,6 +71,17 @@ def _arten(hass) -> list[dict]:
 
 MANUELL = "input_number.kilometerstand_manuell"
 AA_PAUSE_S = 180
+SCHEIN_GPS_KM = 0.3   # Scheinverbindung: weniger GPS-Strecke …
+SCHEIN_M = 250        # … und Handy höchstens so weit vom Startpunkt → keine Fahrt
+
+
+def _pos(st) -> tuple[float, float] | None:
+    try:
+        if st and st.attributes.get("latitude") is not None and float(st.attributes.get("gps_accuracy", 999)) <= 100:
+            return (float(st.attributes["latitude"]), float(st.attributes["longitude"]))
+    except (TypeError, ValueError):
+        pass
+    return None
 SCHWELLE_KM, SCHWELLE_PROZENT = 2, 10
 
 
@@ -199,6 +210,9 @@ class Fahrtenbuch:
             if alt.state == "off" and pause > AA_PAUSE_S:
                 await self._fahrtbeginn()
         elif neu.state == "off" and alt.state == "on":
+            if self.z.get("start"):       # Ziel jetzt merken: 3 Min. später ist das Handy oft schon zu Fuß unterwegs
+                self.z["aus_ort"] = _ort(self.hass, self._fahrer().get("adresse"))
+                self._speichern()
             if self._ende_timer:
                 self._ende_timer()
             self._ende_timer = async_call_later(self.hass, AA_PAUSE_S, self._fahrtende_cb)
@@ -214,7 +228,9 @@ class Fahrtenbuch:
         geschaetzt = self.z.get("geschaetzt") or 0
         self.z.update({
             "gps_km": 0.0, "schalter": [],
+            "aus_ort": "",
             "start": {"ts": time.time(), "ort": _ort(self.hass, self._fahrer().get("adresse")), "zone": st.state if st else "",
+                      "pos": _pos(st),
                       "km": round(geschaetzt if geschaetzt > 0 else _zahl(self.hass, konfig.e("kilometerstand")))},
         })
         # Schalter, die schon vor der Abfahrt an sind, zählen mit
@@ -311,10 +327,18 @@ class Fahrtenbuch:
         st = self.hass.states.get(self._handy_id())
         gps = self.z.get("gps_km", 0)
         end_ts = time.time() - AA_PAUSE_S
+        a, b = start.get("pos"), _pos(st)
+        weg = distance(a[0], a[1], b[0], b[1]) if a and b else None
+        if gps < SCHEIN_GPS_KM and weg is not None and weg <= SCHEIN_M:
+            # Scheinverbindung: Android Auto verbunden, das Auto wurde aber nicht bewegt (z. B. Einkäufe eingeladen)
+            _LOGGER.info("Auto-Fahrtenbuch: Scheinverbindung verworfen (GPS %.2f km, %.0f m), %s", gps, weg, start.get("ort"))
+            self.z.update({"start": None, "schalter": [], "aus_ort": ""})
+            self._speichern()
+            return
         kat = self._fahrtart(start, st.state if st else "")
         self.z["geschaetzt"] = round(max(_zahl(self.hass, konfig.e("kilometerstand")), start["km"] + gps, self.z.get("geschaetzt") or 0), 1)
         self.z["offen"] = {"start_ts": round(start["ts"]), "start_km": round(start["km"]), "end_ts": round(end_ts),
-                           "gps_km": round(gps, 2), "start_ort": start["ort"], "ziel_ort": _ort(self.hass, self._fahrer().get("adresse")), "kat": kat,
+                           "gps_km": round(gps, 2), "start_ort": start["ort"], "ziel_ort": self.z.get("aus_ort") or _ort(self.hass, self._fahrer().get("adresse")), "kat": kat,
                            "fahrer": self._fahrer().get("name") if len(konfig.fahrer()) > 1 else ""}
         self.z["start"] = None
         self.z["schalter"] = []
