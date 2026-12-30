@@ -14,7 +14,8 @@ concurrency:
 
 jobs:
   pruefen:
-    if: contains(github.event.issue.labels.*.name, 'kartenpreis')
+    # Formular-Meldungen erkennen (das Label „kartenpreis“ wird nur gesetzt, wenn es im Repository existiert)
+    if: contains(github.event.issue.labels.*.name, 'kartenpreis') || (startsWith(github.event.issue.title, 'Kartenpreis') && contains(github.event.issue.body, '### Betreiber der Säule'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
