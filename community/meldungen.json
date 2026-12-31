@@ -22,5 +22,17 @@
   "land": "DE",
   "evse_code": "DE*EBW",
   "datum": "2026-12-31"
+ },
+ {
+  "nr": 3,
+  "wer": "w97d2cc30a0bd",
+  "zeit": "2026-12-31T12:37:43Z",
+  "karte": "Shell Recharge Basic",
+  "betreiber": "Ladenetz",
+  "preis": 0.59,
+  "start": 1.19,
+  "land": "DE",
+  "evse_code": "DE*MKE",
+  "datum": "2026-12-31"
  }
 ]
