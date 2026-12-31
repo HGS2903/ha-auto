@@ -51,6 +51,8 @@ def _bester_preis(s, tarife, kwh=15.0, mk=None, live_op=""):
     passt = lambda netz: any(n in text for n in netz or [])  # noqa: E731
     kandidaten = []
     ad = next((a for a in tarife.get("adhoc", []) if passt(a.get("netz"))), None)
+    if ad and ad.get("beleg"):
+        mk = None   # Preis aus einer Rechnung geht den Live-Daten vor
     if mk and mk.get("kwh") is not None:
         dauer = kwh / 22 / 0.9 * 60   # Minuten bei 22 kW AC
         p = mk["kwh"] + (mk.get("start") or 0) / kwh + (mk.get("min") or 0) * max(0, dauer - (mk.get("min_ab") or 0)) / kwh

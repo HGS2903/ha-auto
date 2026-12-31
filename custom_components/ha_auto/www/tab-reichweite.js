@@ -123,7 +123,7 @@
     /* Ad-hoc an der Säule (Bank-/Kreditkarte): Betreiberpreis, sonst OSM-Preis, sonst Ø Deutschland (nur Orientierung) */
     const ad = (tarife.adhoc || []).find(a => passt(a.netz || []));
     /* echter Ad-hoc-Tarif des Betreibers aus der Mobilithek (AFIR, brutto) – geht vor Tabelle und OSM */
-    const mk = live && live.adhoc && live.adhoc.ac;   // Planung für AC-Laden – DC-Preise gelten nicht
+    const mk = ad && ad.beleg ? null : live && live.adhoc && live.adhoc.ac;   // Preis aus einer Rechnung geht den Live-Daten vor   // Planung für AC-Laden – DC-Preise gelten nicht
     const mkDauer = kwh / Math.min(22, live && live.kw || 22) / 0.9 * 60;   // Minuten am Ladepunkt (AC max. 22 kW)
     const mkMin = mk && mk.min ? mk.min * Math.max(0, mkDauer - (mk.min_ab || 0)) / kwh : 0;
     const osm = String(s.pr || '').match(/(\d+[.,]\d+)\s*(?:€|eur|euro)?\s*(?:\/|je|pro)\s*kwh/i);
@@ -135,7 +135,7 @@
       zusatz: [mkMin ? `inkl. ${fmt.eur(mk.min, 2)}/Min.${mk.min_ab ? ' ab ' + mk.min_ab + ' Min.' : ''} (≈ ${fmt.eur(mkMin, 2)}/kWh)` : (mk.min && mk.min_ab ? `Blockiergebühr ${fmt.eur(mk.min, 2)}/Min. erst ab ${mk.min_ab} Min.` : ''), ad && ad.nur_adhoc ? 'Nur ad hoc – Ladekarten werden hier nicht akzeptiert' : ''].filter(Boolean).join(' · ') || undefined }, mk.start));
     else if (ad) liste.push(zeile({ name: 'Ad-hoc ' + (ad.name || ''), preis: ad.preis,
       text: ad.bis ? `${fmt.zahl(ad.von, 2)}–${fmt.zahl(ad.bis, 2)} €` : fmt.eur(ad.preis, 2), grund: 0, eigen: true,
-      an: ad.bis ? `an der Säule · gerechnet ${fmt.eur(ad.preis, 2)}` : 'an der Säule',
+      an: ad.bis ? `an der Säule · gerechnet ${fmt.eur(ad.preis, 2)}` : ad.beleg ? 'an der Säule · laut Rechnung' : 'an der Säule',
       zusatz: ad.nur_adhoc ? 'Nur ad hoc – Ladekarten werden hier nicht akzeptiert' : undefined }, ad.start));
     else if (osmPreis && osmPreis < 2) liste.push(zeile({ name: 'Ad-hoc', preis: osmPreis, text: fmt.eur(osmPreis, 2), grund: 0, eigen: true, an: 'Säulenpreis laut OSM' }, startOsm));
     else if (tarife.adhoc_mittel_ac) liste.push({ name: 'Ad-hoc', preis: tarife.adhoc_mittel_ac.preis, text: '≈ ' + fmt.eur(tarife.adhoc_mittel_ac.preis, 2),

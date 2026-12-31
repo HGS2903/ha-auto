@@ -1,5 +1,5 @@
 {
- "stand": "29.12.2026",
+ "stand": "31.12.2026",
  "hinweis": "Ladekarten zur Auswahl in HA Auto → Konfigurieren → Ladetarife (Richtpreise, AC, ohne Gewähr; Preise ändern sich häufig – eigene Tarife lassen sich dort selbst eintragen) plus Ad-hoc-Laden an der Säule. Ad-hoc-Preise je Betreiber (AC) laut ladechef.de, Stand 21.–23.12.2026; bei Spannen wird mit der Mitte gerechnet. Unbekannter Betreiber: Preis aus OpenStreetMap, sonst Ø Deutschland (≈). „start“ = Gebühr je Ladevorgang in €, umgelegt auf die voraussichtlich geladenen kWh (Vollladung auf 100 % ab Akkustand bei Ankunft, kWh je % aus deinen Rechnungen nach Temperatur). Richtpreise ohne Gewähr; tarife.json kann jederzeit angepasst werden.",
  "tarife": [
   {
@@ -283,6 +283,34 @@
    "preis": 0.45,
    "start": 0.99,
    "quelle": "Mark-E Tarifblatt (Ad-hoc AC 0,45 €/kWh + 0,99 € Startgebühr, 75 € Vorautorisierung)"
+  },
+  {
+   "name": "SWB Energie und Wasser (Stadtwerke Bonn)",
+   "netz": [
+    "swb energie",
+    "stadtwerke bonn",
+    "energie- und wasserversorgung bonn",
+    "bonn/rhein-sieg"
+   ],
+   "von": 0.49,
+   "bis": null,
+   "preis": 0.49,
+   "start": 0,
+   "quelle": "Ad-hoc-Rechnung 07.12.2026 (AC, Typ 2: 0,49 €/kWh brutto, keine Startgebühr, keine Parkgebühr)",
+   "beleg": true
+  },
+  {
+   "name": "AggerEnergie",
+   "netz": [
+    "aggerenergie",
+    "agger energie"
+   ],
+   "von": 0.49,
+   "bis": null,
+   "preis": 0.49,
+   "start": 0.5,
+   "quelle": "Ad-hoc-Rechnung 21.12.2026 (AC, Typ 2: 0,49 €/kWh brutto + 0,50 € Startgebühr, keine Parkgebühr)",
+   "beleg": true
   },
   {
    "name": "Sparkasse (Kierspe-Meinerzhagen / an Volme und Ruhr)",

@@ -94,7 +94,7 @@ def preisliste(s: dict, tarife: dict, kwh: float, live: dict | None) -> list[dic
         elif (t.get("fremd") or [None])[0] is not None:
             liste.append(zeile(t["name"], t["fremd"][0], "Roaming, ab", t.get("start")))
     ad = next((a for a in tarife.get("adhoc", []) if passt(a.get("netz"))), None)
-    mk = ((live or {}).get("adhoc") or {}).get("ac")
+    mk = None if ad and ad.get("beleg") else ((live or {}).get("adhoc") or {}).get("ac")   # Rechnung vor Live-Daten
     if mk and mk.get("kwh") is not None:
         dauer = kwh / min(22, (live or {}).get("kw") or 22) / 0.9 * 60
         zu = (mk.get("min") or 0) * max(0, dauer - (mk.get("min_ab") or 0)) / kwh
