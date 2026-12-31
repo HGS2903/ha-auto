@@ -39,12 +39,28 @@ Fahrtenbuch, Laden und Reichweite für dein E-Auto, speziell bei geringer Reichw
 - **Ladepunkt-Nummern (EVSE-IDs):** Mit Mobilithek-Daten zeigt das Säulen-Fenster jeden Ladepunkt mit Nummer und Status
   (z. B. `DE*AEG*E00041*001 · frei`). Über 🔎 *Ladepunkt-Nr.* lässt sich eine Säule per Nummer von der Säule oder einer Rechnung finden.
   Der Betreiber-Code am Anfang der Nummer (z. B. `DE*AEG`) kann in `tarife.json` zur eindeutigen Preis-Zuordnung genutzt werden.
-- **Community-Kartenpreise:** Eingetragene Preise lassen sich mit anderen HA-Auto-Nutzern teilen (🌍 *teilen* → vorausgefülltes
-  [Formular auf GitHub](https://github.com/HGS2903/ha-auto/issues/new?template=kartenpreis.yml), GitHub-Konto nötig). Eine automatische Prüfung
-  übernimmt einen Preis in [`community/preise.json`](community/preise.json), sobald **zwei verschiedene Nutzer** denselben Wert gemeldet haben
-  (0,20–1,50 €/kWh, höchstens ±50 % neben dem Listenpreis). HA Auto lädt die Datei zweimal täglich; die Preise erscheinen als
-  „Community-Preis, gemeldet am …“. Eigene Einträge gehen vor. Abschaltbar in den Einstellungen. Gespeichert wird nur ein gekürzter Hash
-  des GitHub-Namens, um doppelte Melder zu erkennen.
+- **Community-Kartenpreise:** Eingetragene Preise lassen sich mit anderen HA-Auto-Nutzern teilen (🌍 *teilen*). Die Meldung geht
+  **ohne GitHub-Konto** über eine kleine Meldestelle (Cloudflare Worker, Code in [`cloudflare/`](cloudflare/)) als Eintrag in dieses
+  Repository. Alternativ geht es auch direkt über das [Formular auf GitHub](https://github.com/HGS2903/ha-auto/issues/new?template=kartenpreis.yml)
+  (GitHub-Konto nötig). Eine automatische Prüfung übernimmt einen Preis in [`community/preise.json`](community/preise.json), sobald
+  **zwei verschiedene Nutzer** denselben Wert gemeldet haben (0,20–1,50 €/kWh, höchstens ±50 % neben dem Listenpreis). HA Auto lädt
+  die Datei zweimal täglich; die Preise erscheinen als „Community-Preis, gemeldet am …“. Eigene Einträge gehen vor. Abschaltbar in den
+  Einstellungen.
+- **Preise aus Rechnung oder Screenshot:** Über 🧾 *Rechnung oder Screenshot einlesen* (Einstellungen → Ladetarife oder Säulen-Fenster)
+  liest HA Auto eine PDF-Rechnung oder ein Bildschirmfoto aus der App des Anbieters und schlägt Betreiber, Ladepunkt-Nummer, Preis,
+  Startgebühr und Datum vor. Du prüfst und korrigierst die Werte, bevor du sie speicherst oder teilst.
+
+### Datenschutz beim Melden
+
+- **Die Rechnung bzw. der Screenshot verlässt dein Gerät nicht.** Der Text wird direkt im Browser erkannt (pdf.js bzw. Tesseract,
+  geladen von cdn.jsdelivr.net) und nirgends hochgeladen.
+- **Übermittelt werden nur diese Angaben**, und erst wenn du auf 🌍 *teilen* tippst: Ladekarte bzw. „Ad-hoc“, Betreiber der Säule,
+  Ladepunkt-Nummer (EVSE-ID), Preis je kWh, Startgebühr, Datum und Land.
+- **Nicht übermittelt** werden alle übrigen Inhalte der Rechnung, insbesondere Name, Anschrift, Kunden- und Rechnungsnummer,
+  Bank- oder Kartendaten, geladene kWh, Gesamtbetrag, Uhrzeiten, Parkdauer, Fahrzeugdaten und dein Standort.
+- Die Meldung ist **öffentlich** als Eintrag (Issue) in diesem Repository sichtbar. Statt eines Namens enthält sie nur einen gekürzten,
+  nicht umkehrbaren Hash einer zufälligen Kennung deines Geräts, damit doppelte Meldungen erkannt werden. Die Meldestelle speichert
+  selbst nichts; deine IP-Adresse wird nur gekürzt und gehasht für die Begrenzung auf 10 Meldungen pro Stunde verwendet.
 - **Android-App mit Android Auto:** Akku, Reichweite, Ladesäulen in der Nähe, Route mit Ladestopps und Auswahl der Fahrtart direkt im Auto.
 
 ## Voraussetzungen
