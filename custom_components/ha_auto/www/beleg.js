@@ -48,7 +48,9 @@
     throw new Error('Bitte eine PDF-Rechnung oder ein Bildschirmfoto wählen');
   }
 
-  const zahl = s => parseFloat(String(s).replace(/\./g, '').replace(',', '.'));
+  /* „1.234,56“ / „0,49“ → Komma ist Dezimal; „0.6900“ (Apps) → Punkt ist Dezimal */
+  const zahl = s => { const t = String(s).trim(); return parseFloat(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); };
+  const Z = '(\\d{1,3}[.,]\\d{2,4})';
   const runde = (x, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
 
   /* Text → Vorschlag. Alles wird danach vom Nutzer bestätigt oder korrigiert. */
@@ -68,9 +70,12 @@
     if (kwh.length) v.kwh = kwh[0];
 
     // ausdrücklicher Preis je kWh („0,49 €/kWh“, „Preis pro kWh 0,49“)
-    const jeKwh = t.match(/(\d[.,]\d{2,4})\s*(?:€|EUR|Euro)?\s*(?:\/|je|pro)\s*kWh/i) || t.match(/(?:pro|je)\s*kWh[^\d\n]{0,20}(\d[.,]\d{2,4})/i);
-    const start = t.match(/Start(?:pauschale|gebühr|gebuehr|preis)?[^\d\n]*(?:\n[^\d\n]*){0,2}?(\d{1,2},\d{2})/i);
-    if (start) v.start = zahl(start[1]);
+    const jeKwh = t.match(new RegExp(Z + '\\s*(?:€|EUR|Euro)?\\s*(?:/|je|pro)\\s*kWh', 'i')) || t.match(new RegExp('(?:pro|je|/)\\s*kWh[^\\d\\n]{0,25}' + Z, 'i'));
+    const start = t.match(/(?:Start(?:pauschale|gebühr|gebuehr|preis)?|(?:pro|je) (?:Sitzung|Session|Ladevorgang|Vorgang)|Sitzungsgebühr|Grundpreis je Ladung)[^\d\n]*(?:\n[^\d\n]*){0,2}?(\d{1,2}[.,]\d{2,4})/i);
+    if (start) v.start = runde(zahl(start[1]));
+    // Blockiergebühr (nur zur Anzeige): „Nach 240 Minuten … pro Minute € 0.1000“ (Texterkennung verliert oft den Punkt: „01000“)
+    const bl = t.match(/(?:nach|ab)\s*(\d{1,3})\s*Min[\s\S]{0,80}?(?:pro|je|\/)\s*Min(?:ute)?[^\d\n]{0,10}(\d[.,]?\d{2,4})/i);
+    if (bl) { const w = bl[2].includes('.') || bl[2].includes(',') ? zahl(bl[2]) : parseFloat('0.' + bl[2].slice(1)); if (w > 0 && w < 2) v.blockier = { ab: +bl[1], min: runde(w) }; }
     const betraege = [...t.matchAll(/(\d{1,4},\d{2})\s*(?:€|EUR)/g)].map(m => zahl(m[1]));
     if (betraege.length) v.betrag = Math.max(...betraege);
 
@@ -91,7 +96,8 @@
     // Anbieter: bekannte Namen aus der Tarifliste, sonst erste Zeile
     const klein = t.toLowerCase();
     const treffer = bekannte.find(n => n && klein.includes(String(n).toLowerCase()));
-    v.betreiber = treffer || (t.split('\n').map(z => z.trim()).find(z => /[A-Za-zÄÖÜ]{3}/.test(z) && !/rechnung|seite|datum/i.test(z)) || '').split(',')[0].slice(0, 60);
+    const op = t.match(/(?:Operator|Betreiber|Anbieter der Säule|Ladepunktbetreiber|CPO)\s*:?\s*\n?\s*([A-Za-zÄÖÜäöüß0-9][^\n]{1,50})/i);
+    v.betreiber = (op && op[1].trim()) || treffer || (t.split('\n').map(z => z.trim()).find(z => /[A-Za-zÄÖÜ]{3}/.test(z) && !/rechnung|seite|datum/i.test(z)) || '').split(',')[0].slice(0, 60);
     return v;
   }
 
@@ -143,11 +149,15 @@
 
   function zeigen(v, tarife, quelle, nachSpeichern) {
     const karten = [ADHOC].concat((tarife.tarife || []).map(t => t.name));
+    const bild = quelle === 'screenshot';
+    if (bild) { v.karte = ''; if (!v.datum) v.datum = new Date().toISOString().slice(0, 10); }
+    const hinweis = bild ? 'Aus dem Screenshot gelesen – bitte prüfen und <b>die Ladekarte bzw. App wählen</b>, deren Preis das ist.'
+      : v.sicher ? 'Preis passt zum Rechnungsbetrag.' : '⚠ Nicht alles sicher erkannt – bitte die Werte mit dem Beleg vergleichen.';
     const sh = T.ui.sheet(`<h3>🧾 Ausgelesen – bitte prüfen</h3>
-      <p class="unter">${v.sicher ? 'Preis passt zum Rechnungsbetrag.' : '⚠ Nicht alles sicher erkannt – bitte die Werte mit dem Beleg vergleichen.'}${v.kwh ? ` Geladen: ${k(v.kwh)} kWh` : ''}${v.betrag ? ` · Betrag ${k(v.betrag.toFixed(2))} €` : ''}</p>
-      <label class="feld"><span>Bezahlt mit</span><select class="eingabe" id="bl-karte">${karten.map(n => `<option${n === v.karte ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <p class="unter">${hinweis}${v.kwh ? ` Geladen: ${k(v.kwh)} kWh` : ''}${v.betrag ? ` · Betrag ${k(v.betrag.toFixed(2))} €` : ''}${v.blockier ? `<br>Blockiergebühr erkannt: ${k(v.blockier.min.toFixed(2))} €/Min. ab ${v.blockier.ab} Min. (wird nicht mitgemeldet)` : ''}</p>
+      <label class="feld"><span>${bild ? 'Preis gilt für (Ladekarte / App)' : 'Bezahlt mit'}</span><select class="eingabe" id="bl-karte">${bild ? '<option value="" selected>– bitte wählen –</option>' : ''}${karten.map(n => `<option${n === v.karte ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       <label class="feld"><span>Betreiber der Säule</span><input class="eingabe" id="bl-betr" value="${esc(v.betreiber)}"></label>
-      <label class="feld"><span>Ladepunkt-Nummer (EVSE-ID)</span><input class="eingabe" id="bl-evse" value="${esc(v.evse)}" placeholder="z. B. DE*AEG*E00041*001"></label>
+      <label class="feld"><span>Ladepunkt-Nummer (EVSE-ID)${bild && !v.evse ? ' – optional, im Screenshot oft gekürzt' : ''}</span><input class="eingabe" id="bl-evse" value="${esc(v.evse)}" placeholder="z. B. DE*AEG*E00041*001"></label>
       <div class="e-zwei" style="display:flex;gap:8px"><label class="feld" style="flex:1"><span>€/kWh (brutto)</span><input class="eingabe" inputmode="decimal" id="bl-preis" value="${k(v.preis)}"></label>
       <label class="feld" style="flex:1"><span>Startgebühr €</span><input class="eingabe" inputmode="decimal" id="bl-start" value="${k(v.start || '')}" placeholder="0"></label></div>
       <label class="feld"><span>Datum</span><input class="eingabe" type="date" id="bl-datum" value="${esc(v.datum)}"></label>
@@ -158,6 +168,7 @@
       const z = id => { const x = parseFloat(String(sh.querySelector(id).value).replace(',', '.')); return isNaN(x) ? null : x; };
       const p = { karte: sh.querySelector('#bl-karte').value, betreiber: sh.querySelector('#bl-betr').value.trim(), evse: sh.querySelector('#bl-evse').value.trim().toUpperCase(),
         preis: z('#bl-preis'), start: z('#bl-start') || 0, datum: sh.querySelector('#bl-datum').value, land: (sh.querySelector('#bl-evse').value.slice(0, 2).toUpperCase().match(/^[A-Z]{2}$/) || ['DE'])[0] };
+      if (!p.karte) { T.ui.toast('Bitte wählen, für welche Ladekarte bzw. App der Preis gilt'); return null; }
       if (!p.preis || p.preis < 0.2 || p.preis > 1.5) { T.ui.toast('Bitte einen Preis zwischen 0,20 und 1,50 €/kWh eintragen'); return null; }
       if (!p.betreiber && !p.evse) { T.ui.toast('Bitte Betreiber oder Ladepunkt-Nummer angeben'); return null; }
       return p;
