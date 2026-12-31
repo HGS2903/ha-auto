@@ -226,7 +226,7 @@
       <div class="lp-info">${s.amtlich ? (s.t2 ? `${s.t2} Ladepunkt${s.t2 > 1 ? 'e' : ''}` : 'Ladepunkte (evtl. nur DC)') : s.t2 === null ? 'Steckertyp nicht eingetragen' : `${s.t2}× Typ 2`}${s.kw ? ' · ' + esc(s.kw) : ''}${s.and && s.and.length ? ' · auch ' + esc(s.and.join(', ').replace(/type2_combo/g, 'CCS').replace(/chademo/g, 'CHAdeMO')) : ''}${dist !== null ? ` · ${fmt.zahl(dist, 1)} km Luftlinie` : ''}</div>
       ${(() => { const ev = (liveZu(s) || {}).evse || s.evse || []; if (!ev.length) return '';
         const farbe = { frei: '#30d158', belegt: '#ff3b30', 'gestört': '#ff9f0a' };
-        return `<div class="lp-info lp-evse"><b>Ladepunkte</b>${ev.map(([id, st]) => `<div style="display:flex;justify-content:space-between;gap:8px"><code style="font-size:12px;user-select:all">${esc(id)}</code><span style="color:${farbe[st] || 'inherit'}">${esc(st === '?' ? 'Status unbekannt' : st)}</span></div>`).join('')}</div>`; })()}
+        return `<div class="lp-info lp-evse"><b>Ladepunkte</b>${ev.map(([id, st]) => `<div style="display:flex;justify-content:space-between;gap:8px"><code style="font-size:12px;user-select:all">${esc(evseNr(id))}</code><span style="color:${farbe[st] || 'inherit'}">${esc(st === '?' ? 'Status unbekannt' : st)}</span></div>`).join('')}</div>`; })()}
       ${s.oh ? `<div class="lp-info">🕑 ${esc(s.oh)}</div>` : ''}
       ${s.amtlich ? `<div class="lp-osm schwach">Quelle: ${s.register ? 'Ladesäulenregister der Bundesnetzagentur' : esc(String(s.quelle || '').startsWith('DOT-NL') ? 'DOT-NL (Niederlande)' : String(s.quelle || '').startsWith('mobilithek') || /mobilithek/i.test(s.quelle || '') ? 'Mobilithek (Betreiberdaten)' : 'Live-Daten der Betreiber (' + (s.quelle || 'MobiData BW') + ')')}</div>` : '<div class="lp-osm schwach">Quelle: OpenStreetMap (hier gibt es keine amtlichen Daten)</div>'}
       ${s.doppelt && s.doppelt.length ? `<div class="lp-osm schwach">In OpenStreetMap mehrfach eingetragen (auch als „${esc(s.doppelt.join('“, „'))}“) – hier zusammengefasst</div>` : ''}
@@ -428,8 +428,12 @@
   /* Ladesäulen nur aus amtlichen bzw. Betreiber-Quellen (Mobilithek, MobiData BW, Ladesäulenregister, DOT-NL).
      OpenStreetMap nur noch im Ausland ohne solche Daten (z. B. Belgien), wenn ≤ 80 m kein amtlicher Standort liegt. */
   /* Betreiber-Codes aus Ladepunkt-Nummern: „DE*AEG*E00041*001“ → „de*aeg“ (eindeutige Tarif-Zuordnung) */
+  function evseNr(id) {   // „DESLGE001502“ → „DE*SLG*E001502“ (manche Quellen lassen die Sternchen weg)
+    const t = String(id || '').replace(/\s/g, '');
+    return t.includes('*') || t.length < 6 ? t : t.slice(0, 2) + '*' + t.slice(2, 5) + '*' + t.slice(5);
+  }
   function evseCodes(evse) {
-    return [...new Set((evse || []).map(e => String(e[0] || e).split('*').slice(0, 2).join('*').toLowerCase()).filter(c => c.includes('*')))].join(' ');
+    return [...new Set((evse || []).map(e => evseNr(e[0] || e).split('*').slice(0, 2).join('*').toLowerCase()).filter(c => /^[a-z]{2}\*/.test(c)))].join(' ');
   }
 
   function nurRegistriert(liste) {

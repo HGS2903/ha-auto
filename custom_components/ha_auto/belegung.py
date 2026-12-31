@@ -198,8 +198,9 @@ def evse_codes(evse) -> str:
     """Betreiber-Codes aus den Ladepunkt-Nummern: „DE*AEG*E00041*001“ → „de*aeg“ (für die Tarif-Zuordnung)."""
     codes = []
     for e in evse or []:
-        teile = str(e[0] if isinstance(e, (list, tuple)) else e).split("*")
-        if len(teile) >= 2:
+        nr = str(e[0] if isinstance(e, (list, tuple)) else e).replace(" ", "")
+        teile = nr.split("*") if "*" in nr else [nr[:2], nr[2:5]] if len(nr) >= 6 else []   # „DESLGE001502“ = DE*SLG*E001502
+        if len(teile) >= 2 and len(teile[0]) == 2:
             c = (teile[0] + "*" + teile[1]).lower()
             if c not in codes:
                 codes.append(c)
