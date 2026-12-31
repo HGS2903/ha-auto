@@ -70,5 +70,17 @@
   "land": "DE",
   "evse_code": "DE*TNK",
   "datum": "2026-12-31"
+ },
+ {
+  "nr": 7,
+  "wer": "w97d2cc30a0bd",
+  "zeit": "2026-12-31T13:07:44Z",
+  "karte": "Vattenfall InCharge",
+  "betreiber": "Chargeforce, TankE",
+  "preis": 0.69,
+  "start": 0.5,
+  "land": "DE",
+  "evse_code": "",
+  "datum": "2026-12-31"
  }
 ]
