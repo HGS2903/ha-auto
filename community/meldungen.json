@@ -34,5 +34,17 @@
   "land": "DE",
   "evse_code": "DE*MKE",
   "datum": "2026-12-31"
+ },
+ {
+  "nr": 4,
+  "wer": "w97d2cc30a0bd",
+  "zeit": "2026-12-31T12:53:43Z",
+  "karte": "Vattenfall InCharge",
+  "betreiber": "Chargeforce GmbH & CO. KG",
+  "preis": 0.69,
+  "start": 0.5,
+  "land": "DE",
+  "evse_code": "",
+  "datum": "2026-12-31"
  }
 ]
