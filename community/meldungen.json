@@ -10,5 +10,17 @@
   "land": "DE",
   "evse_code": "DE*OPE",
   "datum": "2026-12-07"
+ },
+ {
+  "nr": 2,
+  "wer": "w97d2cc30a0bd",
+  "zeit": "2026-12-31T12:23:51Z",
+  "karte": "Vattenfall InCharge",
+  "betreiber": "ENBW",
+  "preis": 0.69,
+  "start": 0.5,
+  "land": "DE",
+  "evse_code": "DE*EBW",
+  "datum": "2026-12-31"
  }
 ]
