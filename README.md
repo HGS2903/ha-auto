@@ -50,6 +50,19 @@ Fahrtenbuch, Laden und Reichweite für dein E-Auto, speziell bei geringer Reichw
   liest HA Auto eine PDF-Rechnung oder ein Bildschirmfoto aus der App des Anbieters und schlägt Betreiber, Ladepunkt-Nummer, Preis,
   Startgebühr und Datum vor. Du prüfst und korrigierst die Werte, bevor du sie speicherst oder teilst.
 
+### Mach mit: Preise aktuell halten 🙌
+
+Preise an Ladesäulen ändern sich ständig, und offene Daten zu Ladekarten-Preisen gibt es kaum. HA Auto ist deshalb nur so aktuell,
+wie seine Nutzer es machen. **Jede Meldung hilft allen anderen:**
+
+- Du stehst an einer Säule und die App deines Anbieters (z. B. EnBW, Shell, Vattenfall, Maingau, ADAC) zeigt den Preis?
+  **Kurz einen Screenshot machen** und in HA Auto über 🧾 *Rechnung oder Screenshot einlesen* teilen.
+- Du hast spontan ohne Ladekarte bezahlt? **Die Ad-hoc-Rechnung (PDF) einlesen und teilen.** Das ist die zuverlässigste Quelle.
+- Du siehst in HA Auto einen veralteten Preis (Hinweis „bitte prüfen“)? **Einfach den aktuellen melden.**
+
+Das dauert keine Minute und braucht kein GitHub-Konto. Je mehr mitmachen, desto schneller wird ein Preis bestätigt
+(zwei gleiche Meldungen genügen) und desto genauer rechnen Karte, Routenplanung und Ladewächter für alle.
+
 ### Datenschutz beim Melden
 
 - **Die Rechnung bzw. der Screenshot verlässt dein Gerät nicht.** Der Text wird direkt im Browser erkannt (pdf.js bzw. Tesseract,
