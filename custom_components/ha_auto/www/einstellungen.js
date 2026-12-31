@@ -71,6 +71,19 @@
     return `aktuell: ${esc(w)}${x.einheit && !/[a-z]/i.test(w) ? ' ' + esc(x.einheit) : ''}${x.seit ? ` · seit ${esc(x.seit)}` : ''}`;
   }
 
+  /* Kurzwert für die zugeklappte Gruppe, z. B. „100 %“, „59871 km“, „zu Hause“ */
+  function kurzwert(rolle) {
+    const id = d.optionen[rolle], x = (DOMAIN[rolle] || 'sensor').split(',').flatMap(k => d.auswahl[k] || []).find(e => e.id === id);
+    if (!x || x.wert == null || ['unknown', 'unavailable'].includes(x.wert)) return '';
+    if (rolle === 'laedt') return x.wert === 'on' ? 'lädt' : '';
+    if (rolle === 'stecker') return x.wert === 'on' ? 'eingesteckt' : 'nicht eingesteckt';
+    if (rolle === 'android_auto') return x.wert === 'on' ? 'AA verbunden' : '';
+    if (rolle === 'handy') return x.name || '';
+    if (rolle === 'restladezeit' || rolle === 'wetter' || rolle === 'aussentemperatur') return '';
+    const w = { home: 'zu Hause', not_home: 'unterwegs' }[x.wert] || x.wert;
+    return w + (x.einheit && !/[a-z]/i.test(w) ? ' ' + x.einheit : '');
+  }
+
   function fahrzeug() {
     const o = d.optionen, auto = (d.erkannt.autos || [])[0];
     const abweichend = auto && Object.entries(auto.rollen).some(([k, v]) => o[k] !== v);
@@ -78,27 +91,29 @@
     if (auto) h += `<div class="e-vorschlag">🔎 Erkannt: <b>${esc(auto.geraet)}</b> (${esc(auto.plattform)})${abweichend ? ' <button class="btn klein glasknopf" data-aktion-e="auto-uebernehmen">Vorschlag übernehmen</button>' : ' ✓'}</div>`;
     const genutzt = new Set();
     for (const [icon, titel, erkl, rollen] of GRUPPEN) {
-      h += `<h4 class="e-h4">${icon} ${titel}</h4><p class="e-hinweis">${erkl}</p>`;
+      let g = `<p class="e-hinweis">${erkl}</p>`;
       for (const rolle of rollen) {
         if (!d.rollen[rolle]) continue;
         genutzt.add(rolle);
-        h += feld(d.rollen[rolle], auswahl(rolle, DOMAIN[rolle] || 'sensor', '– nicht vorhanden –'), aktuell(rolle));
+        g += feld(d.rollen[rolle], auswahl(rolle, DOMAIN[rolle] || 'sensor', '– nicht vorhanden –'), aktuell(rolle));
       }
       if (titel === 'Standort') {
-        h += schalter('strecken_speichern', 'Fahrstrecken speichern (Karte und GPX je Fahrt)');
-        h += schalter('fahrtenbuch_schatten', 'Probelauf: Fahrtenbuch nur nach /media/auto_schatten/ schreiben (nach Neustart)');
+        g += schalter('strecken_speichern', 'Fahrstrecken speichern (Karte und GPX je Fahrt)');
+        g += schalter('fahrtenbuch_schatten', 'Probelauf: Fahrtenbuch nur nach /media/auto_schatten/ schreiben (nach Neustart)');
       }
       if (titel === 'Batterie & Laden') {
-        h += feld('Nutzbare Akku-kWh je % (Ersatzwert)', zahl('kwh_je_prozent', '0.001'), 'Wird genutzt, solange HA Auto noch nichts aus deinen Ladungen gelernt hat.');
+        g += feld('Nutzbare Akku-kWh je % (Ersatzwert)', zahl('kwh_je_prozent', '0.001'), 'Wird genutzt, solange HA Auto noch nichts aus deinen Ladungen gelernt hat.');
         const st = Array.isArray(o.steckertypen) && o.steckertypen.length ? o.steckertypen : ['typ2', 'schuko'];
-        h += `<div class="feld"><span>Steckertypen deines Autos</span><div class="e-chips">${Object.entries(d.steckertypen_namen || {}).map(([k, n]) =>
+        g += `<div class="feld"><span>Steckertypen deines Autos</span><div class="e-chips">${Object.entries(d.steckertypen_namen || {}).map(([k, n]) =>
           `<button class="chip${st.includes(k) ? ' aktiv e-an' : ''}" data-stecker="${k}">${esc(n)}</button>`).join('')}</div>
           <small class="e-hinweis">Karte, Android Auto, Ladewächter und Routenplanung zeigen nur Säulen mit diesen Steckern.</small></div>`;
       }
-      if (titel === 'Handy-Schnittstelle') h += `<p class="e-hinweis">Benachrichtigungen gehen an ${esc(d.benachrichtigung || '–')} (aus dem Handy ermittelt).</p>`;
+      if (titel === 'Handy-Schnittstelle') g += `<p class="e-hinweis">Benachrichtigungen gehen an ${esc(d.benachrichtigung || '–')} (aus dem Handy ermittelt).</p>`;
+      const id = 'fz.' + titel, werte = rollen.map(kurzwert).filter(Boolean).join(' · ');
+      h += `<details class="e-karte e-unter e-gruppe"${offen.has(id) ? ' open' : ''} data-unter="${id}"><summary><b>${icon} ${titel}</b><small>${esc(werte) || esc(erkl)} ▾</small></summary>${g}</details>`;
     }
     const rest = Object.keys(d.rollen).filter(k => !genutzt.has(k));
-    if (rest.length) { h += '<h4 class="e-h4">Weitere</h4>'; rest.forEach(k => { h += feld(d.rollen[k], auswahl(k, DOMAIN[k] || 'sensor', '– nicht vorhanden –'), aktuell(k)); }); }
+    if (rest.length) { h += `<details class="e-karte e-unter e-gruppe"${offen.has('fz.weitere') ? ' open' : ''} data-unter="fz.weitere"><summary><b>⋯ Weitere</b><small>▾</small></summary>${rest.map(k => feld(d.rollen[k], auswahl(k, DOMAIN[k] || 'sensor', '– nicht vorhanden –'), aktuell(k))).join('')}</details>`; }
     return bereich('fahrzeug', '🚗', 'Fahrzeug & Entitäten', auto ? `${esc(auto.geraet)} · Akku, Standort, Handy` : 'Akku, Standort, Handy', h);
   }
 
