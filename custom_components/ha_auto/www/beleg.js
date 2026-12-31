@@ -1,0 +1,186 @@
+/* HA Auto – Ladepreise aus Rechnungen (PDF) oder Screenshots auslesen und melden.
+ * Die Datei bleibt auf dem Gerät: gelesen wird im Browser (pdf.js bzw. Tesseract),
+ * gemeldet werden nur die ausgelesenen Angaben (Betreiber, Ladepunkt, Preis, Startgebühr, Datum). */
+(function (T) {
+  'use strict';
+
+  /* Adresse des Cloudflare-Workers (leer = Meldung über das GitHub-Formular) */
+  const MELDESTELLE = '';
+  const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+  const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  const ADHOC = 'Ad-hoc (Zahlung direkt an der Säule)';
+
+  function skript(src) {
+    return new Promise((ok, fehler) => {
+      if (document.querySelector(`script[src="${src}"]`)) return ok();
+      const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => fehler(new Error('Lesehilfe nicht ladbar (Internet?)'));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function pdfText(datei) {
+    await skript(PDFJS + 'pdf.min.js');
+    const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+    const doc = await lib.getDocument({ data: await datei.arrayBuffer() }).promise;
+    let text = '';
+    for (let i = 1; i <= Math.min(doc.numPages, 5); i++) {
+      const inhalt = await (await doc.getPage(i)).getTextContent();
+      let y = null;
+      inhalt.items.forEach(it => {
+        const ny = it.transform ? Math.round(it.transform[5]) : y;
+        text += (y !== null && ny !== y ? '\n' : (text && !text.endsWith('\n') ? ' ' : '')) + it.str;
+        y = ny; if (it.hasEOL) { text += '\n'; y = null; }
+      });
+      text += '\n';
+    }
+    return text;
+  }
+
+  async function bildText(datei, fortschritt) {
+    await skript(TESS);
+    const { data } = await window.Tesseract.recognize(datei, 'deu', { logger: m => m.status === 'recognizing text' && fortschritt && fortschritt(m.progress) });
+    return data.text || '';
+  }
+
+  async function lesen(datei, fortschritt) {
+    if (/pdf$/i.test(datei.type) || /\.pdf$/i.test(datei.name)) return pdfText(datei);
+    if (/^image\//.test(datei.type)) return bildText(datei, fortschritt);
+    throw new Error('Bitte eine PDF-Rechnung oder ein Bildschirmfoto wählen');
+  }
+
+  const zahl = s => parseFloat(String(s).replace(/\./g, '').replace(',', '.'));
+  const runde = (x, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
+
+  /* Text → Vorschlag. Alles wird danach vom Nutzer bestätigt oder korrigiert. */
+  function auswerten(roh, bekannte = []) {
+    // Zeilenumbrüche, die eine Zahl zerreißen („14,765⏎8 kWh“), wieder zusammenfügen
+    const t = String(roh).replace(/\r/g, '').replace(/(\d+,\d+)\s*\n\s*(\d+)\s*kWh/g, '$1$2 kWh').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n');
+    const v = { art: 'adhoc', karte: ADHOC, betreiber: '', evse: '', preis: null, start: 0, datum: '', kwh: null, betrag: null, sicher: false };
+
+    const evse = t.match(/\b([A-Z]{2})\s?\*\s?([A-Z0-9]{3})\s?\*\s?(E[A-Z0-9]{1,30}(?:\*[A-Z0-9]{1,10})*)/)
+      || t.match(/(?:EVSE|Ladepunkt)[^A-Z\n]{0,15}\b([A-Z]{2})([A-Z0-9]{3})(E[A-Z0-9]{3,30})\b/);
+    if (evse) v.evse = `${evse[1]}*${evse[2]}*${evse[3]}`;
+
+    const d = t.match(/\b(\d{1,2})\.(\d{1,2})\.(20\d\d)\b/);
+    if (d) v.datum = `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`;
+
+    const kwh = [...t.matchAll(/(\d{1,3}(?:[.,]\d{1,4})?)\s*kWh\b(?!\s*\))/gi)].map(m => zahl(m[1])).filter(x => x >= 1 && x <= 150);
+    if (kwh.length) v.kwh = kwh[0];
+
+    // ausdrücklicher Preis je kWh („0,49 €/kWh“, „Preis pro kWh 0,49“)
+    const jeKwh = t.match(/(\d[.,]\d{2,4})\s*(?:€|EUR|Euro)?\s*(?:\/|je|pro)\s*kWh/i) || t.match(/(?:pro|je)\s*kWh[^\d\n]{0,20}(\d[.,]\d{2,4})/i);
+    const start = t.match(/Start(?:pauschale|gebühr|gebuehr|preis)?[^\d\n]*(?:\n[^\d\n]*){0,2}?(\d{1,2},\d{2})/i);
+    if (start) v.start = zahl(start[1]);
+    const betraege = [...t.matchAll(/(\d{1,4},\d{2})\s*(?:€|EUR)/g)].map(m => zahl(m[1]));
+    if (betraege.length) v.betrag = Math.max(...betraege);
+
+    // Einzelpreis in der Zeile „Strombezug/Energie“ (erste Zahl 0,20–1,50 nach der Menge)
+    let einzel = null;
+    const block = t.match(/(?:Strombezug|Energie(?:menge)?|Ladestrom|Verbrauch|Arbeitspreis)([\s\S]{0,80})/i);
+    if (block) {
+      const z = [...block[1].matchAll(/(\d+,\d{2,4})(?!\d)(?!\s*kWh)/g)].map(m => zahl(m[1])).filter(x => x >= 0.2 && x <= 1.5);
+      if (z.length) einzel = z[0];
+    }
+    const ausBetrag = v.betrag && v.kwh ? runde((v.betrag - (v.start || 0)) / v.kwh) : null;
+    v.preis = jeKwh ? runde(zahl(jeKwh[1])) : einzel != null ? runde(einzel) : ausBetrag;
+    // Gegenprobe: Gesamtbetrag ÷ kWh muss passen (sonst eher netto oder falsch gelesen)
+    if (v.preis && ausBetrag && Math.abs(ausBetrag - v.preis) > 0.02 && Math.abs(ausBetrag - runde(v.preis * 1.19)) <= 0.02) v.preis = ausBetrag;
+    v.sicher = !!(v.preis && ausBetrag && Math.abs(ausBetrag - v.preis) <= 0.02);
+    if (v.preis != null && (v.preis < 0.2 || v.preis > 1.5)) v.preis = null;
+
+    // Anbieter: bekannte Namen aus der Tarifliste, sonst erste Zeile
+    const klein = t.toLowerCase();
+    const treffer = bekannte.find(n => n && klein.includes(String(n).toLowerCase()));
+    v.betreiber = treffer || (t.split('\n').map(z => z.trim()).find(z => /[A-Za-zÄÖÜ]{3}/.test(z) && !/rechnung|seite|datum/i.test(z)) || '').split(',')[0].slice(0, 60);
+    return v;
+  }
+
+  function installation() {
+    try {
+      let id = localStorage.getItem('ha_auto_installation');
+      if (!id) { id = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('ha_auto_installation', id); }
+      return id;
+    } catch (e) { return [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); }
+  }
+
+  function githubLink(p) {
+    const q = new URLSearchParams({ template: 'kartenpreis.yml', title: `Kartenpreis: ${p.karte} bei ${p.betreiber || p.evse}`, karte: p.karte,
+      betreiber: p.betreiber || '', evse: p.evse || '', preis: String(p.preis).replace('.', ','), start: p.start ? String(p.start).replace('.', ',') : '',
+      datum: p.datum || '', land: p.land || 'DE' });
+    return 'https://github.com/HGS2903/ha-auto/issues/new?' + q.toString();
+  }
+
+  /* Meldung an den Worker; ohne Worker öffnet sich das GitHub-Formular */
+  async function melden(liste, quelle = 'eingabe') {
+    if (!MELDESTELLE) { liste.forEach(p => window.open(githubLink(p), '_blank', 'noopener')); return { github: true }; }
+    const r = await fetch(MELDESTELLE.replace(/\/$/, '') + '/melden', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ installation: installation(), preise: liste.map(p => ({ ...p, art: p.karte === ADHOC ? 'adhoc' : 'karte', quelle })) }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok && !(j.ergebnis || []).some(x => x.ok)) throw new Error(j.fehler || ((j.ergebnis || [])[0] || {}).fehler || 'Meldung fehlgeschlagen');
+    return j;
+  }
+
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const k = x => (x === null || x === undefined || x === '' ? '' : String(x).replace('.', ','));
+
+  /* Ablauf: Datei wählen → auslesen → prüfen → „für mich speichern“ und/oder „mit anderen teilen“ */
+  async function oeffnen(nachSpeichern) {
+    const eingabe = document.createElement('input');
+    eingabe.type = 'file'; eingabe.accept = 'application/pdf,image/*';
+    eingabe.onchange = async () => {
+      const datei = eingabe.files && eingabe.files[0]; if (!datei) return;
+      const sh = T.ui.sheet('<h3>🧾 Beleg wird gelesen …</h3><p class="unter" id="bl-st">Die Datei bleibt auf deinem Gerät.</p>');
+      let text;
+      try { text = await lesen(datei, p => { const e = sh.querySelector('#bl-st'); if (e) e.textContent = `Text wird erkannt … ${Math.round(p * 100)} %`; }); }
+      catch (e) { T.ui.zu(); T.ui.toast(e.message); return; }
+      let tarife = { tarife: [], adhoc: [] };
+      try { tarife = await (await fetch('tarife.json', { cache: 'no-cache' })).json(); } catch (e) { /* ohne Liste */ }
+      const bekannte = (tarife.adhoc || []).map(a => a.name).concat((tarife.tarife || []).map(t => t.name));
+      zeigen(auswerten(text, bekannte), tarife, datei.type.startsWith('image/') ? 'screenshot' : 'rechnung', nachSpeichern);
+    };
+    eingabe.click();
+  }
+
+  function zeigen(v, tarife, quelle, nachSpeichern) {
+    const karten = [ADHOC].concat((tarife.tarife || []).map(t => t.name));
+    const sh = T.ui.sheet(`<h3>🧾 Ausgelesen – bitte prüfen</h3>
+      <p class="unter">${v.sicher ? 'Preis passt zum Rechnungsbetrag.' : '⚠ Nicht alles sicher erkannt – bitte die Werte mit dem Beleg vergleichen.'}${v.kwh ? ` Geladen: ${k(v.kwh)} kWh` : ''}${v.betrag ? ` · Betrag ${k(v.betrag.toFixed(2))} €` : ''}</p>
+      <label class="feld"><span>Bezahlt mit</span><select class="eingabe" id="bl-karte">${karten.map(n => `<option${n === v.karte ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <label class="feld"><span>Betreiber der Säule</span><input class="eingabe" id="bl-betr" value="${esc(v.betreiber)}"></label>
+      <label class="feld"><span>Ladepunkt-Nummer (EVSE-ID)</span><input class="eingabe" id="bl-evse" value="${esc(v.evse)}" placeholder="z. B. DE*AEG*E00041*001"></label>
+      <div class="e-zwei" style="display:flex;gap:8px"><label class="feld" style="flex:1"><span>€/kWh (brutto)</span><input class="eingabe" inputmode="decimal" id="bl-preis" value="${k(v.preis)}"></label>
+      <label class="feld" style="flex:1"><span>Startgebühr €</span><input class="eingabe" inputmode="decimal" id="bl-start" value="${k(v.start || '')}" placeholder="0"></label></div>
+      <label class="feld"><span>Datum</span><input class="eingabe" type="date" id="bl-datum" value="${esc(v.datum)}"></label>
+      <button class="btn primaer" id="bl-teilen" style="width:100%;margin-top:8px">🌍 Mit anderen HA-Auto-Nutzern teilen</button>
+      <button class="btn glasknopf" id="bl-mir" style="width:100%;margin-top:8px">Nur für mich speichern</button>
+      <p class="unter">Geteilt werden nur diese Angaben, nicht der Beleg. Übernommen wird ein Preis, sobald ein zweiter Nutzer denselben meldet.</p>`);
+    const wert = () => {
+      const z = id => { const x = parseFloat(String(sh.querySelector(id).value).replace(',', '.')); return isNaN(x) ? null : x; };
+      const p = { karte: sh.querySelector('#bl-karte').value, betreiber: sh.querySelector('#bl-betr').value.trim(), evse: sh.querySelector('#bl-evse').value.trim().toUpperCase(),
+        preis: z('#bl-preis'), start: z('#bl-start') || 0, datum: sh.querySelector('#bl-datum').value, land: (sh.querySelector('#bl-evse').value.slice(0, 2).toUpperCase().match(/^[A-Z]{2}$/) || ['DE'])[0] };
+      if (!p.preis || p.preis < 0.2 || p.preis > 1.5) { T.ui.toast('Bitte einen Preis zwischen 0,20 und 1,50 €/kWh eintragen'); return null; }
+      if (!p.betreiber && !p.evse) { T.ui.toast('Bitte Betreiber oder Ladepunkt-Nummer angeben'); return null; }
+      return p;
+    };
+    sh.querySelector('#bl-teilen').onclick = async () => {
+      const p = wert(); if (!p) return;
+      try { const r = await melden([p], quelle); T.ui.zu(); T.ui.toast(r.github ? 'GitHub-Formular geöffnet' : 'Danke, gemeldet!'); }
+      catch (e) { T.ui.toast('Nicht gemeldet: ' + e.message); }
+    };
+    sh.querySelector('#bl-mir').onclick = async () => {
+      const p = wert(); if (!p) return;
+      if (p.karte === ADHOC) { T.ui.toast('Ad-hoc-Preise kann HA Auto (noch) nicht einzeln speichern – bitte teilen oder als Kartenpreis wählen'); return; }
+      try {
+        const einst = await T.ha.api('/api/ha_auto/einstellungen');
+        if (!einst.admin) { T.ui.toast('Nur Administratoren können Preise speichern'); return; }
+        const liste = (einst.optionen.eigene_preise || []).filter(x => !(x.karte === p.karte && String(x.betreiber).toLowerCase() === p.betreiber.toLowerCase()));
+        liste.push({ karte: p.karte, betreiber: p.betreiber, preis: p.preis, start: p.start });
+        await T.ha.api('/api/ha_auto/einstellungen', { method: 'POST', body: JSON.stringify({ optionen: { eigene_preise: liste } }) });
+        T.ui.zu(); T.ui.toast('Preis gespeichert'); if (nachSpeichern) nachSpeichern();
+      } catch (e) { T.ui.toast('Nicht gespeichert: ' + e.message); }
+    };
+  }
+
+  T.beleg = { lesen, auswerten, melden, oeffnen, githubLink, ADHOC, get mitWorker() { return !!MELDESTELLE; } };
+  if (typeof module !== 'undefined') module.exports = T.beleg;
+})(typeof window !== 'undefined' ? (window.T = window.T || {}) : {});

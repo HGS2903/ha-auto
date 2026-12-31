@@ -547,7 +547,7 @@
       betreiber: p.betreiber, preis: String(p.preis).replace('.', ','), start: p.start ? String(p.start).replace('.', ',') : '', land: 'DE' });
     return 'https://github.com/HGS2903/ha-auto/issues/new?' + q.toString();
   }
-  T.teilenLink = teilenLink;
+  T.teilenLink = p => (T.beleg ? T.beleg.githubLink(p) : teilenLink(p));
 
   /* Eigene Kartenpreise je Betreiber eintragen (gelten für alle Säulen dieses Betreibers, vor allen anderen Angaben) */
   async function preiseEintragen(s) {
@@ -565,7 +565,10 @@
       ${karten.map((k, i) => { const a = alt(k); return `<div class="e-karte" style="margin:10px 0"><b>${esc(k)}</b>${a.datum ? `<small class="unter"> · eingetragen am ${a.datum.split('-').reverse().join('.')}</small>` : ''}
         <div class="e-zwei" style="display:flex;gap:8px"><label class="feld" style="flex:1"><span>€/kWh</span><input class="eingabe" inputmode="decimal" data-ep="${i}" data-feld="preis" value="${z(a.preis)}" placeholder="z. B. 0,55"></label>
         <label class="feld" style="flex:1"><span>Startgebühr €</span><input class="eingabe" inputmode="decimal" data-ep="${i}" data-feld="start" value="${z(a.start || '')}" placeholder="0"></label></div></div>`; }).join('')}
-      <button class="btn primaer" id="ep-ok" style="width:100%">Speichern</button>`);
+      <button class="btn primaer" id="ep-ok" style="width:100%">Speichern</button>
+      ${T.beleg ? '<button class="btn glasknopf" id="ep-beleg" style="width:100%;margin-top:8px">🧾 Stattdessen Rechnung oder Screenshot einlesen</button>' : ''}`);
+    const bl = sh.querySelector('#ep-beleg');
+    if (bl) bl.onclick = () => T.beleg.oeffnen(async () => { tarife = null; await tarifeLaden(); if (karte && ebenen && ladeDaten) zeichneSaeulen(ladeDaten, standort(), document.querySelector('#rw-info'), D.num(D.e('reichweite'))); });
     sh.querySelector('#ep-ok').onclick = async () => {
       const neuBetr = sh.querySelector('#ep-betr').value.trim();
       if (!neuBetr) { T.ui.toast('Bitte einen Betreiber angeben'); return; }
@@ -582,9 +585,14 @@
         if (karte && ebenen && ladeDaten) zeichneSaeulen(ladeDaten, standort(), document.querySelector('#rw-info'), D.num(D.e('reichweite')));
         const neu = rest.filter(p => p.betreiber === neuBetr);
         if (!neu.length) { T.ui.zu(); T.ui.toast('Preise gespeichert'); return; }
-        T.ui.sheet(`<h3>✓ Gespeichert</h3><p class="unter">Magst du die Preise mit anderen HA-Auto-Nutzern teilen? Das öffnet ein ausgefülltes Formular auf GitHub (Konto nötig). Übernommen wird ein Preis, sobald ihn ein zweiter Nutzer gleich meldet.</p>
-          ${neu.map(p => `<a class="btn glasknopf" style="display:block;text-align:center;margin:8px 0" target="_blank" rel="noopener" href="${teilenLink(p)}">🌍 ${esc(p.karte)} · ${fmt.eur(p.preis, 2)} teilen</a>`).join('')}
-          <button class="btn leise" id="ep-fertig" style="width:100%">Nicht teilen</button>`).querySelector('#ep-fertig').onclick = () => T.ui.zu();
+        const fertig = T.ui.sheet(`<h3>✓ Gespeichert</h3><p class="unter">Magst du die Preise mit anderen HA-Auto-Nutzern teilen? ${T.beleg && T.beleg.mitWorker ? 'Geteilt werden nur Karte, Betreiber und Preis.' : 'Das öffnet ein ausgefülltes Formular auf GitHub (Konto nötig).'} Übernommen wird ein Preis, sobald ihn ein zweiter Nutzer gleich meldet.</p>
+          <button class="btn glasknopf" id="ep-teilen" style="width:100%;margin:8px 0">🌍 ${neu.length === 1 ? 'Preis' : neu.length + ' Preise'} teilen</button>
+          <button class="btn leise" id="ep-fertig" style="width:100%">Nicht teilen</button>`);
+        fertig.querySelector('#ep-fertig').onclick = () => T.ui.zu();
+        fertig.querySelector('#ep-teilen').onclick = async () => {
+          try { const r = await (T.beleg ? T.beleg.melden(neu.map(p => ({ ...p, datum: new Date().toISOString().slice(0, 10) })), 'app') : (neu.forEach(p => window.open(teilenLink(p), '_blank', 'noopener')), { github: true }));
+            T.ui.zu(); T.ui.toast(r.github ? 'GitHub-Formular geöffnet' : 'Danke, gemeldet!'); } catch (e) { T.ui.toast('Nicht gemeldet: ' + e.message); }
+        };
       } catch (e) { T.ui.toast('Nicht gespeichert: ' + e.message); }
     };
   }

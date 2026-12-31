@@ -193,8 +193,26 @@ def tarife_filtern(daten: dict) -> dict:
         eigen_schluessel.add((p["karte"], str(p["betreiber"]).lower().replace("-", " ").strip()))
     if schalter("community_preise"):
         for p in _community:
+            if p.get("adhoc"):
+                continue
             if (p["karte"], str(p["betreiber"]).lower().replace("-", " ").strip()) not in eigen_schluessel:
                 extra.setdefault(p["karte"], []).append(eintrag(p, "community"))
+        # Ad-hoc-Preise aus Rechnungen anderer Nutzer: nach eigenen Belegen, vor der Tabelle
+        adhoc = [dict(a) for a in daten.get("adhoc", [])]
+        belege = [a for a in adhoc if a.get("beleg")]
+        neu_adhoc = []
+        for p in _community:
+            if not p.get("adhoc"):
+                continue
+            netz = betreiber_stichworte(p.get("betreiber") or "") + ([p["evse_code"].lower()] if p.get("evse_code") else [])
+            if not netz or any(set(netz) & {n.lower() for n in b.get("netz", [])} for b in belege):
+                continue
+            e = eintrag(p, "community")
+            neu_adhoc.append({"name": p.get("betreiber") or p.get("evse_code"), "netz": netz, "preis": p["preis"],
+                              "start": p.get("start") or 0, "quelle": e["zusatz"],
+                              "community": True})
+        if neu_adhoc:
+            neu["adhoc"] = belege + neu_adhoc + [a for a in adhoc if not a.get("beleg")]
     for t in neu["tarife"]:
         if t.get("name") in extra:
             t["sonder"] = extra[t["name"]] + list(t.get("sonder") or [])

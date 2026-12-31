@@ -98,10 +98,10 @@
         ${feld('Betreiber der Säulen (mehrere mit Komma)', text(q + '.betreiber', 'z. B. Mark-E'))}
         <div class="e-zwei">${feld('Preis (€/kWh)', zahl(q + '.preis'))}${feld('Startgebühr (€)', zahl(q + '.start'))}</div>
         ${p.datum ? `<small class="e-hinweis">${alt ? '⚠ ' : ''}eingetragen am ${p.datum.split('-').reverse().join('.')}${alt ? ' – bitte prüfen, älter als 3 Monate' : ''}</small>` : ''}
-        ${p.preis && p.betreiber && T.teilenLink ? `<a class="btn leise" target="_blank" rel="noopener" href="${T.teilenLink(p)}">🌍 Mit anderen teilen (GitHub)</a>` : ''}
+        ${p.preis && p.betreiber && T.beleg ? `<button class="btn leise" data-teilen="${i}">🌍 Mit anderen teilen</button>` : ''}
         <button class="btn leise e-weg" data-weg="${q}">Preis löschen</button></div>`;
     });
-    h += '<button class="btn glasknopf klein" data-neu="eigene_preise">＋ Kartenpreis eintragen</button>';
+    h += '<button class="btn glasknopf klein" data-neu="eigene_preise">＋ Kartenpreis eintragen</button> <button class="btn glasknopf klein" data-beleg="1">🧾 Rechnung oder Screenshot einlesen</button>';
     h += schalter('community_preise', 'Kartenpreise anderer HA-Auto-Nutzer verwenden (Community, von GitHub)');
     const n = wahl.length + (o.eigene_tarife || []).length;
     return bereich('tarife', '⚡', 'Ladetarife & Strompreise', `${n} ${n === 1 ? 'Karte' : 'Karten'} · zu Hause ${String(Math.round((o.strompreis || 0) * 10000) / 100).replace('.', ',')} ct`, h);
@@ -238,6 +238,13 @@
       if (key === '_alle') w = (m.buecher || []).includes('_alle') ? [] : ['_alle'];
       else w = w.includes(key) ? w.filter(k => k !== key) : w.concat([key]);
       m.buecher = w; speichern('mail'); zeichne(); return;
+    }
+    if (b.dataset.beleg) { T.beleg.oeffnen(() => { d = null; laden(el); }); return; }
+    if (b.dataset.teilen) {
+      const p = o.eigene_preise[+b.dataset.teilen];
+      T.beleg.melden([{ karte: p.karte, betreiber: p.betreiber, preis: p.preis, start: p.start || 0, datum: p.datum || '' }], 'app')
+        .then(r => T.ui.toast(r.github ? 'GitHub-Formular geöffnet' : 'Danke, gemeldet!')).catch(err => T.ui.toast('Nicht gemeldet: ' + err.message));
+      return;
     }
     if (b.dataset.weg) {
       const [k, i] = b.dataset.weg.split('.');
