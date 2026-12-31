@@ -248,6 +248,26 @@ class HAAutoRouteView(HomeAssistantView):
         return self.json(ergebnis)
 
 
+class HAAutoEvseView(HomeAssistantView):
+    """Ladepunkt nach Nummer (EVSE-ID) suchen: /api/ha_auto/evse?nr=DE*AEG*E00041*001 (Mobilithek-Daten)."""
+
+    url = "/api/ha_auto/evse"
+    name = "api:ha_auto:evse"
+    requires_auth = True
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass = _hass(request)
+        nr = (request.query.get("nr") or "").strip()
+        bestand = (hass.data.get("mobilithek") or {}).get("bestand")
+        if not bestand or not hasattr(bestand, "suchen"):
+            return self.json({"treffer": [], "fehler": "Für die Suche nach Ladepunkt-Nummern wird die Mobilithek benötigt."})
+        treffer = await hass.async_add_executor_job(bestand.suchen, nr)
+        from .belegung import evse_codes  # noqa: PLC0415
+        for t in treffer:
+            t["ec"] = evse_codes(t.get("evse"))
+        return self.json({"treffer": treffer})
+
+
 class HAAutoSucheView(HomeAssistantView):
     """Adresssuche (Photon/Nominatim, OpenStreetMap): /api/ha_auto/suche?q[&lat&lon]"""
 
@@ -424,6 +444,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(HAAutoRouteView())
         hass.http.register_view(HAAutoZielView())
         hass.http.register_view(HAAutoSucheView())
+        hass.http.register_view(HAAutoEvseView())
         hass.http.register_view(HAAutoFahrtartView())
         from .einstellungen import HAAutoEinstellungenView  # noqa: PLC0415
         hass.http.register_view(HAAutoEinstellungenView())

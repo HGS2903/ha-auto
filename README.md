@@ -36,6 +36,9 @@ Fahrtenbuch, Laden und Reichweite für dein E-Auto, speziell bei geringer Reichw
   Mark-E-Säulen), lässt sich im Säulen-Fenster der Karte (✏️ *Kartenpreise eintragen*) oder in den Einstellungen eintragen. Der Preis gilt
   für alle Säulen dieses Betreibers und geht allen anderen Angaben vor; Einträge älter als 3 Monate werden als „bitte prüfen“ markiert.
   Kartenpreise je Säule sind nicht als offene Daten verfügbar – ohne Eintrag zeigt HA Auto den Listenpreis aus `tarife.json`.
+- **Ladepunkt-Nummern (EVSE-IDs):** Mit Mobilithek-Daten zeigt das Säulen-Fenster jeden Ladepunkt mit Nummer und Status
+  (z. B. `DE*AEG*E00041*001 · frei`). Über 🔎 *Ladepunkt-Nr.* lässt sich eine Säule per Nummer von der Säule oder einer Rechnung finden.
+  Der Betreiber-Code am Anfang der Nummer (z. B. `DE*AEG`) kann in `tarife.json` zur eindeutigen Preis-Zuordnung genutzt werden.
 - **Community-Kartenpreise:** Eingetragene Preise lassen sich mit anderen HA-Auto-Nutzern teilen (🌍 *teilen* → vorausgefülltes
   [Formular auf GitHub](https://github.com/HGS2903/ha-auto/issues/new?template=kartenpreis.yml), GitHub-Konto nötig). Eine automatische Prüfung
   übernimmt einen Preis in [`community/preise.json`](community/preise.json), sobald **zwei verschiedene Nutzer** denselben Wert gemeldet haben

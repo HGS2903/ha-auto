@@ -185,11 +185,25 @@ def mit_mobilithek(hass, ergebnis: dict, lat: float, lon: float, km: float) -> d
         if m.get("adhoc"):
             bester["adhoc"] = m["adhoc"]
             bester["preisquelle"] = m["quelle"]
+        if m.get("evse"):
+            bester["evse"] = m["evse"]   # Ladepunkt-Nummern (EVSE-IDs) mit Status
         if not m["veraltet"] and (bester.get("veraltet") or (m["stand"] or "") >= (bester.get("stand") or "")):
             for f in ("frei", "belegt", "gestoert", "unbekannt", "stand", "veraltet", "quelle"):
                 bester[f] = m[f]
     return {**ergebnis, "standorte": liste,
             "quelle": (ergebnis.get("quelle") or "") + " + Mobilithek (AFIR-Daten der Betreiber)"}
+
+
+def evse_codes(evse) -> str:
+    """Betreiber-Codes aus den Ladepunkt-Nummern: „DE*AEG*E00041*001“ → „de*aeg“ (für die Tarif-Zuordnung)."""
+    codes = []
+    for e in evse or []:
+        teile = str(e[0] if isinstance(e, (list, tuple)) else e).split("*")
+        if len(teile) >= 2:
+            c = (teile[0] + "*" + teile[1]).lower()
+            if c not in codes:
+                codes.append(c)
+    return " ".join(codes)
 
 
 def nur_registriert(osm: list[dict], standorte: list[dict], max_m: float = 100.0) -> list[dict]:
@@ -212,6 +226,8 @@ def nur_registriert(osm: list[dict], standorte: list[dict], max_m: float = 100.0
             # Register nennt den eigentlichen Betreiber (z. B. Mark-E), Live-Daten oft nur die Plattform (z. B. Ladenetz)
             if b.get("register") and b.get("op") and not doppelt.get("reg_op") and b["op"].lower() not in (doppelt.get("op") or "").lower():
                 doppelt["reg_op"] = b["op"]
+            if b.get("evse") and not doppelt.get("evse"):
+                doppelt["evse"] = b["evse"]
             continue
         b = dict(b)
         amtlich.append(b)
@@ -235,5 +251,6 @@ def nur_registriert(osm: list[dict], standorte: list[dict], max_m: float = 100.0
                     "t2": (punkte or 1) if not kw or kw <= 43 else None,
                     "kw": f"{kw} kW" if kw else "", "and": [], "cap": str(punkte or ""),
                     "fee": "", "pr": "", "oh": "", "acc": "yes", "register": bool(b.get("register")),
-                    "amtlich": True, "quelle": b.get("preisquelle") or b.get("quelle") or ""})
+                    "amtlich": True, "quelle": b.get("preisquelle") or b.get("quelle") or "",
+                    "evse": b.get("evse") or [], "ec": evse_codes(b.get("evse"))})
     return aus

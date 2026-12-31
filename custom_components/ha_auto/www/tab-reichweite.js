@@ -105,7 +105,7 @@
         zusatz: `${x.text} + ${fmt.eur(start, 2)}/Vorgang bei ~${fmt.zahl(kwh, 0)} kWh` };
     };
     const live = liveZu(s);   // Live-/Mobilithek-Standort daneben: dessen Betreiber zählt mit (OSM nennt oft keinen)
-    const text = [s.op, s.br, s.n, live && live.op].filter(Boolean).join(' ').toLowerCase();
+    const text = [s.op, s.br, s.n, s.ec, live && live.op, live && evseCodes(live.evse)].filter(Boolean).join(' ').toLowerCase();
     const passt = netz => netz.some(n => text.includes(n));
     const nurAd = (tarife.adhoc || []).find(a => a.nur_adhoc && passt(a.netz || []));   // Säule nimmt keine Ladekarten
     const liste = (nurAd ? [] : (tarife.tarife || [])).filter(t => !t.grund || t.meine).map(t => {
@@ -224,6 +224,9 @@
       ${liveText(liveZu(s))}
       ${erreichbar ? '' : '<div class="lp-osm" style="color:#ff9f9f">⚠ Mit dem aktuellen Akkustand voraussichtlich nicht erreichbar</div>'}
       <div class="lp-info">${s.amtlich ? (s.t2 ? `${s.t2} Ladepunkt${s.t2 > 1 ? 'e' : ''}` : 'Ladepunkte (evtl. nur DC)') : s.t2 === null ? 'Steckertyp nicht eingetragen' : `${s.t2}× Typ 2`}${s.kw ? ' · ' + esc(s.kw) : ''}${s.and && s.and.length ? ' · auch ' + esc(s.and.join(', ').replace(/type2_combo/g, 'CCS').replace(/chademo/g, 'CHAdeMO')) : ''}${dist !== null ? ` · ${fmt.zahl(dist, 1)} km Luftlinie` : ''}</div>
+      ${(() => { const ev = (liveZu(s) || {}).evse || s.evse || []; if (!ev.length) return '';
+        const farbe = { frei: '#30d158', belegt: '#ff3b30', 'gestört': '#ff9f0a' };
+        return `<div class="lp-info lp-evse"><b>Ladepunkte</b>${ev.map(([id, st]) => `<div style="display:flex;justify-content:space-between;gap:8px"><code style="font-size:12px;user-select:all">${esc(id)}</code><span style="color:${farbe[st] || 'inherit'}">${esc(st === '?' ? 'Status unbekannt' : st)}</span></div>`).join('')}</div>`; })()}
       ${s.oh ? `<div class="lp-info">🕑 ${esc(s.oh)}</div>` : ''}
       ${s.amtlich ? `<div class="lp-osm schwach">Quelle: ${s.register ? 'Ladesäulenregister der Bundesnetzagentur' : esc(String(s.quelle || '').startsWith('DOT-NL') ? 'DOT-NL (Niederlande)' : String(s.quelle || '').startsWith('mobilithek') || /mobilithek/i.test(s.quelle || '') ? 'Mobilithek (Betreiberdaten)' : 'Live-Daten der Betreiber (' + (s.quelle || 'MobiData BW') + ')')}</div>` : '<div class="lp-osm schwach">Quelle: OpenStreetMap (hier gibt es keine amtlichen Daten)</div>'}
       ${s.doppelt && s.doppelt.length ? `<div class="lp-osm schwach">In OpenStreetMap mehrfach eingetragen (auch als „${esc(s.doppelt.join('“, „'))}“) – hier zusammengefasst</div>` : ''}
@@ -424,6 +427,11 @@
 
   /* Ladesäulen nur aus amtlichen bzw. Betreiber-Quellen (Mobilithek, MobiData BW, Ladesäulenregister, DOT-NL).
      OpenStreetMap nur noch im Ausland ohne solche Daten (z. B. Belgien), wenn ≤ 80 m kein amtlicher Standort liegt. */
+  /* Betreiber-Codes aus Ladepunkt-Nummern: „DE*AEG*E00041*001“ → „de*aeg“ (eindeutige Tarif-Zuordnung) */
+  function evseCodes(evse) {
+    return [...new Set((evse || []).map(e => String(e[0] || e).split('*').slice(0, 2).join('*').toLowerCase()).filter(c => c.includes('*')))].join(' ');
+  }
+
   function nurRegistriert(liste) {
     const alle = (belegung && belegung.standorte) || [];
     const m = (a, b) => karte.distance([a.lat, a.lon], [b.lat, b.lon]);
@@ -434,13 +442,15 @@
       if (!d) { amtlich.push({ ...b }); continue; }
       /* Register nennt den eigentlichen Betreiber (z. B. Mark-E), Live-Daten oft nur die Plattform (z. B. Ladenetz) */
       if (b.register && b.op && !d.reg_op && !(d.op || '').toLowerCase().includes(b.op.toLowerCase())) d.reg_op = b.op;
+      if (b.evse && b.evse.length && !(d.evse && d.evse.length)) d.evse = b.evse;
     }
     const aus = liste.filter(s => s.ausl && !amtlich.some(b => nah(s, b, 80)));
     for (const b of amtlich) {
       const punkte = (b.frei || 0) + (b.belegt || 0) + (b.gestoert || 0) + (b.unbekannt || 0);
       aus.push({ id: 'r' + b.lat + '_' + b.lon, lat: b.lat, lon: b.lon, n: b.reg_op || b.op || 'Ladesäule', op: b.reg_op || b.op || '',
         br: b.op || '', adr: b.adr || '', t2: !b.kw || b.kw <= 43 ? (punkte || 1) : null, kw: b.kw ? b.kw + ' kW' : '', and: [],
-        fee: '', pr: '', oh: '', acc: 'yes', register: !!b.register, amtlich: true, quelle: b.preisquelle || b.quelle || '' });
+        fee: '', pr: '', oh: '', acc: 'yes', register: !!b.register, amtlich: true, quelle: b.preisquelle || b.quelle || '',
+        evse: b.evse || [], ec: evseCodes(b.evse) });
     }
     return aus;
   }
@@ -471,6 +481,41 @@
     const alt = daten.status === 'laedt' ? ` · <span class="geschaetzt">lädt weitere Gebiete (${daten.kacheln - daten.fehlend}/${daten.kacheln}) …</span>` : '';
     info.innerHTML = daten.fehler && !n ? `<b>${fmt.zahl(rw)} km</b> Reichweite · <span class="geschaetzt">${esc(daten.fehler)}</span>`
       : `<b>${fmt.zahl(rw)} km</b> ${D.laut()}${poly ? ` · realistisch Ø ${fmt.zahl(flaecheCache.km_strasse_mittel)} km Straße` : ' · <span class="geschaetzt">genaue Fläche wird berechnet …</span>'} · ${n} erreichbare Ladesäulen${guenstig ? ` · ohne Abo ab ${fmt.eur(guenstig.preis)}/kWh` : ''}${alt}`;
+  }
+
+  /* Ladepunkt über seine Nummer (EVSE-ID) finden, z. B. von der Säule oder einer Rechnung */
+  function nummerSuchen() {
+    const sh = T.ui.sheet(`<h3>Ladepunkt suchen</h3><p class="unter">Nummer von der Säule, aus der App oder von einer Rechnung, z. B. DE*AEG*E00041*001. Ein Teil der Nummer genügt.</p>
+      <label class="feld"><span>Ladepunkt-Nummer (EVSE-ID)</span><input class="eingabe" id="nr-eingabe" autocapitalize="characters" autocomplete="off" placeholder="DE*…"></label>
+      <button class="btn primaer" id="nr-los" style="width:100%">Suchen</button><div id="nr-liste"></div>`);
+    const los = async () => {
+      const nr = sh.querySelector('#nr-eingabe').value.trim(), ziel = sh.querySelector('#nr-liste');
+      if (nr.replace(/[^a-z0-9]/gi, '').length < 5) { ziel.innerHTML = '<p class="unter">Bitte mindestens 5 Zeichen eingeben.</p>'; return; }
+      ziel.innerHTML = '<p class="unter">Suche …</p>';
+      let r;
+      try { r = await T.ha.api('/api/ha_auto/evse?nr=' + encodeURIComponent(nr)); } catch (e) { ziel.innerHTML = `<p class="unter">Fehler: ${esc(e.message)}</p>`; return; }
+      if (!r.treffer || !r.treffer.length) { ziel.innerHTML = `<p class="unter">${esc(r.fehler || 'Kein Ladepunkt mit dieser Nummer gefunden.')}</p>`; return; }
+      ziel.innerHTML = r.treffer.map((t, i) => `<button class="btn glasknopf" data-i="${i}" style="display:block;width:100%;text-align:left;margin:6px 0"><b>${esc(t.op || t.n || 'Ladesäule')}</b><br><small>${esc(t.adr || '')}</small></button>`).join('');
+      ziel.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { T.ui.zu(); zeigeTreffer(r.treffer[+b.dataset.i]); });
+    };
+    sh.querySelector('#nr-los').onclick = los;
+    sh.querySelector('#nr-eingabe').onkeydown = e => { if (e.key === 'Enter') los(); };
+    setTimeout(() => sh.querySelector('#nr-eingabe').focus(), 50);
+  }
+
+  function zeigeTreffer(t) {
+    if (!karte || !ebenen) return;
+    /* Live-Daten des Treffers bekannt machen (Preise/Status im Säulen-Fenster), dann Säule öffnen */
+    if (belegung && belegung.standorte && !belegung.standorte.some(b => Math.abs(b.lat - t.lat) < 1e-5 && Math.abs(b.lon - t.lon) < 1e-5)) belegung.standorte.push(t);
+    const punkte = (t.frei || 0) + (t.belegt || 0) + (t.gestoert || 0) + (t.unbekannt || 0);
+    const s = { id: 'nr' + t.lat + '_' + t.lon, lat: t.lat, lon: t.lon, n: t.op || t.n || 'Ladesäule', op: t.op || '', br: t.op || '', adr: t.adr || '',
+      t2: !t.kw || t.kw <= 43 ? (punkte || 1) : null, kw: t.kw ? t.kw + ' kW' : '', and: [], fee: '', pr: '', oh: '', acc: 'yes',
+      amtlich: true, quelle: t.quelle || 'Mobilithek', evse: t.evse || [], ec: t.ec || evseCodes(t.evse) };
+    karte.setView([t.lat, t.lon], Math.max(karte.getZoom(), 16));
+    const m = L.circleMarker([t.lat, t.lon], { radius: 9, weight: 3, color: '#1bbcf1', fillColor: '#ffffff', fillOpacity: 0.95 })
+      .bindPopup(() => popup(s, standort(), true), { maxWidth: 310, minWidth: 260, className: 'ha-auto-popup', closeButton: false, autoPanPadding: [12, 12] })
+      .addTo(ebenen.auto);
+    setTimeout(() => m.openPopup(), 300);
   }
 
   /* Link auf das GitHub-Formular „Kartenpreis melden“, vorausgefüllt */
@@ -537,13 +582,14 @@
       if (karte) { karte.remove(); karte = null; }
       el.innerHTML = T.ui.kopf('Reichweite') + `
         <div class="chips"><button class="chip" id="rw-filter"><i class="punkt" style="background:#fff"></i>Nur bestätigte Typ 2</button>
-          <button class="chip" id="rw-tarife">€ Tarife</button><button class="chip" id="rw-mitte">◎ Zum Auto</button></div>
+          <button class="chip" id="rw-tarife">€ Tarife</button><button class="chip" id="rw-mitte">◎ Zum Auto</button><button class="chip" id="rw-nr">🔎 Ladepunkt-Nr.</button></div>
         <div class="glass karte-huelle"><div id="karte"></div>
           <div class="legende"><span><i style="background:#30d158"></i>≤ 0,40</span><span><i style="background:#a3e635"></i>≤ 0,49</span><span><i style="background:#fbbf24"></i>≤ 0,56</span><span><i style="background:#ff9f0a"></i>teurer</span><span><i style="background:#8e9bb5"></i>unbekannt</span><span><i style="background:#ff3b30"></i>belegt</span><span class="leg-t">Farbe = günstigster Preis ohne Abo (€/kWh)</span><span class="leg-t leg-zoom">Ladesäulen erst ab 15 km Ausschnitt – heranzoomen</span></div></div>
         <p class="aktualisiert" id="rw-info">Karte wird geladen …</p>`;
       el.querySelector('#rw-filter').onclick = e => { nurBestaetigt = !nurBestaetigt; e.currentTarget.classList.toggle('aktiv', nurBestaetigt);
         e.currentTarget.style.background = nurBestaetigt ? 'var(--akzent)' : ''; if (ladeDaten && karte) zeichneSaeulen(ladeDaten, standort(), el.querySelector('#rw-info'), D.num(D.e('reichweite'))); };
       el.querySelector('#rw-tarife').onclick = async () => { await tarifeLaden(); tarifSheet(); };
+      el.querySelector('#rw-nr').onclick = () => nummerSuchen();
       el.querySelector('#rw-mitte').onclick = () => { const a = standort(); if (karte && a) { karte._haAutoZentriert = false; aufbauen(el); } };
     }
     aufbauen(el).then(() => { if (karte) setTimeout(() => karte.invalidateSize(), 60); });
