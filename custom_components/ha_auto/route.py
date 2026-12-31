@@ -10,7 +10,7 @@ import asyncio
 import logging
 import time
 
-from . import ladesaeulen
+from . import konfig, ladesaeulen
 from .reichweite import (KWH_JE_PROZENT, MASSE_KG, REKUPERATION, ROUTE_VARIANTEN, WIRKUNG_BERGAUF, _abstand, _glaetten,
                          _route, _route_variante, _tempo_bei, _tempo_faktor)
 
@@ -107,7 +107,7 @@ async def _saeule_suchen(hass, session, route, km_bis, km_von):
     bestaetigt = [s for s in alle if s.get("t2")]
     # nur Säulen mit eingetragenem Typ-2-Anschluss – Säulen ohne Steckerangabe nur, wenn es keine anderen gibt
     for s in (bestaetigt or [s for s in alle if s.get("t2") is None]):
-        if s.get("t2") == 0:
+        if not konfig.stecker_passt(s):
             continue
         p = (s["lat"], s["lon"])
         if any(_abstand(p, x) < 0.15 for x in AUSSCHLUSS):

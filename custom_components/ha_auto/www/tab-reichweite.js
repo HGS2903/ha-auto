@@ -224,7 +224,7 @@
       ${s.adr ? `<div class="lp-adr">${esc(s.adr)}</div>` : ''}
       ${liveText(liveZu(s))}
       ${erreichbar ? '' : '<div class="lp-osm" style="color:#ff9f9f">⚠ Mit dem aktuellen Akkustand voraussichtlich nicht erreichbar</div>'}
-      <div class="lp-info">${s.amtlich ? (s.t2 ? `${s.t2} Ladepunkt${s.t2 > 1 ? 'e' : ''}` : 'Ladepunkte (evtl. nur DC)') : s.t2 === null ? 'Steckertyp nicht eingetragen' : `${s.t2}× Typ 2`}${s.kw ? ' · ' + esc(s.kw) : ''}${s.and && s.and.length ? ' · auch ' + esc(s.and.join(', ').replace(/type2_combo/g, 'CCS').replace(/chademo/g, 'CHAdeMO')) : ''}${dist !== null ? ` · ${fmt.zahl(dist, 1)} km Luftlinie` : ''}</div>
+      <div class="lp-info">${(() => { const l = steckerVon(s); return l.length ? l.map(x => STECKER_NAME[x] || x).join(', ') + (s.stecker_geschaetzt ? ' (angenommen)' : '') : 'Stecker nicht bekannt'; })()}${s.amtlich ? ` · ${s.t2 || '?'} Ladepunkt${s.t2 === 1 ? '' : 'e'}` : ''}${s.kw ? ' · ' + esc(s.kw) : ''}${dist !== null ? ` · ${fmt.zahl(dist, 1)} km Luftlinie` : ''}</div>
       ${(() => { const ev = (liveZu(s) || {}).evse || s.evse || []; if (!ev.length) return '';
         const farbe = { frei: '#30d158', belegt: '#ff3b30', 'gestört': '#ff9f0a' };
         return `<div class="lp-info lp-evse"><b>Ladepunkte</b>${ev.map(([id, st]) => `<div style="display:flex;justify-content:space-between;gap:8px"><code style="font-size:12px;user-select:all">${esc(evseNr(id))}</code><span style="color:${farbe[st] || 'inherit'}">${esc(st === '?' ? 'Status unbekannt' : st)}</span></div>`).join('')}</div>`; })()}
@@ -437,6 +437,21 @@
     return [...new Set((evse || []).map(e => evseNr(e[0] || e).split('*').slice(0, 2).join('*').toLowerCase()).filter(c => /^[a-z]{2}\*/.test(c)))].join(' ');
   }
 
+  /* Steckertypen des Autos (Einstellungen); unbekannte Stecker zählen als passend */
+  const STECKER_NAME = { typ2: 'Typ 2', schuko: 'Schuko', ccs: 'CCS', chademo: 'CHAdeMO', typ1: 'Typ 1', ccs1: 'CCS Typ 1', tesla: 'Tesla' };
+  const OSM_STECKER = { type2_combo: 'ccs', chademo: 'chademo', schuko: 'schuko', type1: 'typ1', type1_combo: 'ccs1', tesla_supercharger: 'tesla', tesla_standard: 'tesla', nacs: 'tesla' };
+  function steckerVon(s) {
+    if (s.stecker && s.stecker.length) return s.stecker;
+    const l = s.t2 ? ['typ2'] : [];
+    (s.and || []).forEach(a => { const k = OSM_STECKER[String(a).split(':')[0]]; if (k && !l.includes(k)) l.push(k); });
+    return l;
+  }
+  function steckerPasst(s) {
+    const wahl = (D.konfig && D.konfig.steckertypen) || ['typ2', 'schuko'];
+    const l = steckerVon(s);
+    return !l.length || l.some(x => wahl.includes(x));
+  }
+
   function nurRegistriert(liste) {
     const alle = (belegung && belegung.standorte) || [];
     const m = (a, b) => karte.distance([a.lat, a.lon], [b.lat, b.lon]);
@@ -449,11 +464,14 @@
       if (b.register && b.op && !d.reg_op && !(d.op || '').toLowerCase().includes(b.op.toLowerCase())) d.reg_op = b.op;
       if (b.evse && b.evse.length && !(d.evse && d.evse.length)) d.evse = b.evse;
     }
-    const aus = liste.filter(s => s.ausl && !amtlich.some(b => nah(s, b, 80)));
+    const aus = liste.filter(s => s.ausl && !amtlich.some(b => nah(s, b, 80)) && steckerPasst(s));
     for (const b of amtlich) {
       const punkte = (b.frei || 0) + (b.belegt || 0) + (b.gestoert || 0) + (b.unbekannt || 0);
+      const geschaetzt = !(b.stecker && b.stecker.length);
+      const stecker = geschaetzt ? (!b.kw || b.kw <= 43 ? ['typ2'] : ['ccs']) : b.stecker;
+      if (!steckerPasst({ stecker })) continue;
       aus.push({ id: 'r' + b.lat + '_' + b.lon, lat: b.lat, lon: b.lon, n: b.reg_op || b.op || 'Ladesäule', op: b.reg_op || b.op || '',
-        br: b.op || '', adr: b.adr || '', t2: !b.kw || b.kw <= 43 ? (punkte || 1) : null, kw: b.kw ? b.kw + ' kW' : '', and: [],
+        br: b.op || '', adr: b.adr || '', t2: stecker.includes('typ2') ? (punkte || 1) : (geschaetzt ? null : 0), stecker, stecker_geschaetzt: geschaetzt, kw: b.kw ? b.kw + ' kW' : '', and: [],
         fee: '', pr: '', oh: '', acc: 'yes', register: !!b.register, amtlich: true, quelle: b.preisquelle || b.quelle || '',
         evse: b.evse || [], ec: evseCodes(b.evse) });
     }
@@ -465,7 +483,7 @@
     const poly = flaecheCache && flaecheCache.polygon;
     let n = 0, guenstig = null;
     for (const s of nurRegistriert(ohneDoppelte(daten.ladesaeulen || []))) {
-      if (nurBestaetigt && !s.t2) continue;
+      if (nurBestaetigt && (s.stecker_geschaetzt || !steckerVon(s).length)) continue;
       const p = preise(s);
       const ohneAbo = p.filter(x => !x.grund || x.meine);
       const min = ohneAbo.length ? ohneAbo[0].preis : (p.length ? p[0].preis : null);
@@ -586,7 +604,7 @@
     if (!el.querySelector('#karte')) {
       if (karte) { karte.remove(); karte = null; }
       el.innerHTML = T.ui.kopf('Reichweite') + `
-        <div class="chips"><button class="chip" id="rw-filter"><i class="punkt" style="background:#fff"></i>Nur bestätigte Typ 2</button>
+        <div class="chips"><button class="chip" id="rw-filter"><i class="punkt" style="background:#fff"></i>Nur bestätigte Stecker</button>
           <button class="chip" id="rw-tarife">€ Tarife</button><button class="chip" id="rw-mitte">◎ Zum Auto</button><button class="chip" id="rw-nr">🔎 Ladepunkt-Nr.</button></div>
         <div class="glass karte-huelle"><div id="karte"></div>
           <div class="legende"><span><i style="background:#30d158"></i>≤ 0,40</span><span><i style="background:#a3e635"></i>≤ 0,49</span><span><i style="background:#fbbf24"></i>≤ 0,56</span><span><i style="background:#ff9f0a"></i>teurer</span><span><i style="background:#8e9bb5"></i>unbekannt</span><span><i style="background:#ff3b30"></i>belegt</span><span class="leg-t">Farbe = günstigster Preis ohne Abo (€/kWh)</span><span class="leg-t leg-zoom">Ladesäulen erst ab 15 km Ausschnitt – heranzoomen</span></div></div>

@@ -201,7 +201,7 @@ class HAAutoAutoView(HomeAssistantView):
                 mobi_raster.setdefault((math.floor(m["lat"] * 1000), math.floor(m["lon"] * 1000)), []).append(m)
         liste = []
         for s in bel.nur_registriert(_ohne_doppelte(ls.get("ladesaeulen", []), mobi_raster, tarife), oeffentlich):
-            if s.get("t2") == 0:
+            if not konfig.stecker_passt(s):
                 continue
             live = _naechster(mobi_raster, s["lat"], s["lon"], 90)
             mk = ((live or {}).get("adhoc") or {}).get("ac")

@@ -41,7 +41,8 @@
           "kwh_je_prozent": "Usable battery kWh per % (fallback)",
           "strecken_speichern": "Store driven routes (map and GPX per trip)",
           "fahrtenbuch_schatten": "Dry run: write logbook only to /media/auto_schatten/",
-          "community_preise": "Use charge card prices reported by other HA Auto users (community, from GitHub)"
+          "community_preise": "Use charge card prices reported by other HA Auto users (community, from GitHub)",
+          "steckertypen": "Connector types of your car (only matching chargers are shown)"
         }
       },
       "fahrten": {

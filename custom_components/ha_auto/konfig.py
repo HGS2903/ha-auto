@@ -111,7 +111,7 @@ def alles(hass: HomeAssistant) -> dict:
     return {"rollen": {k: e(k) for k in ROLLEN}, "zahlen": {k: zahl(k) for k in ZAHLEN},
             "schalter": {k: schalter(k) for k in SCHALTER},
             "fahrtarten": [{"key": f["key"], "name": f["name"], "datei": f.get("datei") or f"fahrtenbuch_{f['key']}.csv"} for f in alle_buecher()],
-            "tarife": tarife_auswahl(), "strompreis": strompreis(),
+            "tarife": tarife_auswahl(), "strompreis": strompreis(), "steckertypen": steckertypen(),
             "fahrzeug": fahrzeug_entitaeten(hass), "geraet": geraet}
 
 
@@ -222,6 +222,40 @@ def betreiber_stichworte(text: str) -> list[str]:
             if v and v not in aus:
                 aus.append(v)
     return aus
+
+
+STECKERTYPEN = {"typ2": "Typ 2 (AC)", "schuko": "Schuko", "ccs": "CCS (DC)", "chademo": "CHAdeMO (DC)",
+                "typ1": "Typ 1 (AC)", "ccs1": "CCS Typ 1 (DC)", "tesla": "Tesla/NACS"}
+STECKER_STANDARD = ["typ2", "schuko"]
+_OSM_STECKER = {"type2": "typ2", "type2_cable": "typ2", "type2_combo": "ccs", "chademo": "chademo", "schuko": "schuko",
+                "type1": "typ1", "type1_combo": "ccs1", "tesla_supercharger": "tesla", "tesla_standard": "tesla", "nacs": "tesla"}
+
+
+def steckertypen() -> list[str]:
+    """Steckertypen des Autos (Option „steckertypen“, Standard Typ 2 + Schuko)."""
+    w = _werte.get("steckertypen")
+    w = [x for x in w if x in STECKERTYPEN] if isinstance(w, list) else []
+    return w or list(STECKER_STANDARD)
+
+
+def stecker_von(s: dict) -> tuple[list[str], bool]:
+    """Stecker einer Säule und ob sie nur angenommen sind (keine Angabe in den Daten)."""
+    if s.get("stecker"):
+        return list(s["stecker"]), bool(s.get("stecker_geschaetzt"))
+    if s.get("t2") is not None or s.get("and"):          # OpenStreetMap
+        aus = ["typ2"] if s.get("t2") else []
+        for a in s.get("and") or []:
+            k = _OSM_STECKER.get(str(a).split(":")[0])
+            if k and k not in aus:
+                aus.append(k)
+        return aus, False
+    return [], True
+
+
+def stecker_passt(s: dict) -> bool:
+    """Säule hat einen der gewählten Steckertypen (unbekannte Stecker zählen als passend)."""
+    liste, _ = stecker_von(s)
+    return not liste or any(x in steckertypen() for x in liste)
 
 
 def eigene_preise() -> list[dict]:

@@ -56,6 +56,9 @@ def _schema_fahrzeug(hass, werte: dict) -> vol.Schema:
             selector.NumberSelectorConfig(min=0.05, max=2, step=0.001, mode=selector.NumberSelectorMode.BOX))
     for rolle, (standard, _beschr) in SCHALTER.items():
         felder[vol.Optional(rolle, default=bool(werte.get(rolle, standard)))] = selector.BooleanSelector()
+    felder[vol.Optional("steckertypen", default=werte.get("steckertypen") or konfig.STECKER_STANDARD)] = selector.SelectSelector(
+        selector.SelectSelectorConfig(options=[selector.SelectOptionDict(value=k, label=v) for k, v in konfig.STECKERTYPEN.items()],
+                                      multiple=True, mode=selector.SelectSelectorMode.LIST))
     return vol.Schema(felder)
 
 
@@ -140,7 +143,7 @@ class HAAutoAppOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             if user_input.get("zurueck"):
                 return await self.async_step_init()
-            for k in [r for r in ROLLEN if r != "benachrichtigung"] + list(ZAHLEN) + list(SCHALTER):
+            for k in [r for r in ROLLEN if r != "benachrichtigung"] + list(ZAHLEN) + list(SCHALTER) + ["steckertypen"]:
                 if k in user_input:
                     o[k] = user_input[k]
                 else:

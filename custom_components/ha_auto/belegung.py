@@ -185,6 +185,8 @@ def mit_mobilithek(hass, ergebnis: dict, lat: float, lon: float, km: float) -> d
         if m.get("adhoc"):
             bester["adhoc"] = m["adhoc"]
             bester["preisquelle"] = m["quelle"]
+        if m.get("stecker"):
+            bester["stecker"] = m["stecker"]
         if m.get("evse"):
             bester["evse"] = m["evse"]   # Ladepunkt-Nummern (EVSE-IDs) mit Status
         if not m["veraltet"] and (bester.get("veraltet") or (m["stand"] or "") >= (bester.get("stand") or "")):
@@ -229,6 +231,8 @@ def nur_registriert(osm: list[dict], standorte: list[dict], max_m: float = 100.0
                 doppelt["reg_op"] = b["op"]
             if b.get("evse") and not doppelt.get("evse"):
                 doppelt["evse"] = b["evse"]
+            if b.get("stecker") and not doppelt.get("stecker"):
+                doppelt["stecker"] = b["stecker"]
             continue
         b = dict(b)
         amtlich.append(b)
@@ -246,12 +250,18 @@ def nur_registriert(osm: list[dict], standorte: list[dict], max_m: float = 100.0
         k = (round(b["lat"], 4), round(b["lon"], 4))
         punkte = b.get("frei", 0) + b.get("belegt", 0) + b.get("gestoert", 0) + b.get("unbekannt", 0)
         kw = b.get("kw")
+        stecker = list(b.get("stecker") or [])
+        geschaetzt = not stecker
+        if geschaetzt:   # keine Angabe: bis 43 kW nach AFIR Typ 2, darüber meist CCS
+            stecker = ["typ2"] if not kw or kw <= 43 else ["ccs"]
         aus.append({"id": f"r{k[0]}_{k[1]}", "lat": b["lat"], "lon": b["lon"], "n": b.get("reg_op") or b.get("op") or "Ladesäule",
                     "op": b.get("reg_op") or b.get("op") or "", "br": b.get("op") or "", "adr": b.get("adr") or "",
                     # AC bis 43 kW hat nach AFIR Typ 2; darüber kann es eine reine DC-Säule sein → unbekannt
-                    "t2": (punkte or 1) if not kw or kw <= 43 else None,
+                    "t2": (punkte or 1) if "typ2" in stecker else (0 if not geschaetzt else None),
+                    "stecker": stecker, "stecker_geschaetzt": geschaetzt,
                     "kw": f"{kw} kW" if kw else "", "and": [], "cap": str(punkte or ""),
                     "fee": "", "pr": "", "oh": "", "acc": "yes", "register": bool(b.get("register")),
                     "amtlich": True, "quelle": b.get("preisquelle") or b.get("quelle") or "",
                     "evse": b.get("evse") or [], "ec": evse_codes(b.get("evse"))})
-    return aus
+    from . import konfig  # noqa: PLC0415
+    return [s for s in aus if konfig.stecker_passt(s)]   # nur Säulen mit den Steckern des Autos

@@ -41,7 +41,8 @@
           "kwh_je_prozent": "Nutzbare Akku-kWh je % (Ersatzwert, solange nichts gelernt ist)",
           "strecken_speichern": "Fahrstrecken speichern (Karte und GPX je Fahrt in der App)",
           "fahrtenbuch_schatten": "Probelauf: Fahrtenbuch nur nach /media/auto_schatten/ schreiben",
-          "community_preise": "Kartenpreise anderer HA-Auto-Nutzer verwenden (Community, von GitHub)"
+          "community_preise": "Kartenpreise anderer HA-Auto-Nutzer verwenden (Community, von GitHub)",
+          "steckertypen": "Steckertypen deines Autos (nur passende Ladesäulen werden gezeigt)"
         }
       },
       "fahrten": {

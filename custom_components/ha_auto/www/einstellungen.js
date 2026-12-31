@@ -65,6 +65,10 @@
       h += feld(titel, auswahl(rolle, DOMAIN[rolle] || 'sensor', '– nicht vorhanden –'));
     }
     h += feld('Nutzbare Akku-kWh je % (Ersatzwert)', zahl('kwh_je_prozent', '0.001'));
+    const st = Array.isArray(o.steckertypen) && o.steckertypen.length ? o.steckertypen : ['typ2', 'schuko'];
+    h += `<div class="feld"><span>Steckertypen deines Autos</span><div class="e-chips">${Object.entries(d.steckertypen_namen || {}).map(([k, n]) =>
+      `<button class="chip${st.includes(k) ? ' aktiv e-an' : ''}" data-stecker="${k}">${esc(n)}</button>`).join('')}</div>
+      <small class="e-hinweis">Karte, Android Auto, Ladewächter und Routenplanung zeigen nur Säulen mit diesen Steckern.</small></div>`;
     h += schalter('strecken_speichern', 'Fahrstrecken speichern (Karte und GPX je Fahrt)');
     h += schalter('fahrtenbuch_schatten', 'Probelauf: Fahrtenbuch nur nach /media/auto_schatten/ schreiben (nach Neustart)');
     h += `<p class="e-hinweis">Benachrichtigungen gehen an ${esc(d.benachrichtigung || '–')} (aus dem Handy ermittelt).</p>`;
@@ -216,6 +220,12 @@
     if (b.dataset.aktionE === 'zurueck') { T.ui.zeige(zurueckZu || 'fahrten'); return; }
     if (b.dataset.aktionE === 'auto-uebernehmen') {
       const r = d.erkannt.autos[0].rollen; Object.entries(r).forEach(([k, v]) => { o[k] = v; speichern(k); }); zeichne(); return;
+    }
+    if (b.dataset.stecker) {
+      let w = Array.isArray(o.steckertypen) && o.steckertypen.length ? o.steckertypen.slice() : ['typ2', 'schuko'];
+      w = w.includes(b.dataset.stecker) ? w.filter(k => k !== b.dataset.stecker) : w.concat([b.dataset.stecker]);
+      if (!w.length) { T.ui.toast('Mindestens ein Steckertyp muss gewählt sein'); return; }
+      o.steckertypen = w; speichern('steckertypen'); zeichne(); return;
     }
     if (b.dataset.karte) {
       let wahl = Array.isArray(o.tarife) ? o.tarife.slice() : d.karten.map(k => k.name);

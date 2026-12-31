@@ -22,7 +22,7 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 ERLAUBT = set(konfig.ROLLEN) | set(konfig.ZAHLEN) | set(konfig.SCHALTER) | {
-    "fahrtarten", "mail", "fahrer", "tarife", "strompreis", "eigene_tarife", "eigene_preise"}
+    "fahrtarten", "mail", "fahrer", "tarife", "strompreis", "eigene_tarife", "eigene_preise", "steckertypen"}
 AUTO_PLATTFORMEN = ["renault", "tesla_fleet", "teslemetry", "tessie", "volkswagen_we_connect_id", "volkswagencarnet",
                     "kia_uvo", "hyundai_kia_connect", "bmw_connected_drive", "mercedes_me", "polestar_api", "nissan_leaf",
                     "skodaconnect", "myskoda", "audiconnect", "smart", "mg_saic", "toyota", "ford", "peugeot", "psa_car_controller"]
@@ -142,6 +142,7 @@ def _optionen(entry) -> dict:
         o["fahrer"] = konfig.fahrer()
     o.setdefault("eigene_tarife", [])
     o.setdefault("eigene_preise", [])
+    o.setdefault("steckertypen", konfig.steckertypen())
     o.setdefault("strompreis", konfig.STROMPREIS_STANDARD)
     return o
 
@@ -215,6 +216,7 @@ class HAAutoEinstellungenView(HomeAssistantView):
             "auswahl": _auswahl(hass), "erkannt": erkennen(hass), "admin": bool(user and user.is_admin),
             "intervalle": konfig.INTERVALLE, "formate": konfig.FORMATE, "privat": konfig.PRIVAT,
             "benachrichtigung": konfig.e("benachrichtigung"),
+            "steckertypen_namen": konfig.STECKERTYPEN,
             "rollen": {k: v[1] for k, v in konfig.ROLLEN.items() if k != "benachrichtigung"},
         })
 
