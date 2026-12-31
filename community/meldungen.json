@@ -1,1 +1,14 @@
-[]
+[
+ {
+  "nr": 1,
+  "wer": "w97d2cc30a0bd",
+  "zeit": "2026-12-31T12:01:54Z",
+  "karte": "Ad-hoc (Zahlung direkt an der Säule)",
+  "betreiber": "Energie- und Wasserversorgung",
+  "preis": 0.49,
+  "start": 0,
+  "land": "DE",
+  "evse_code": "DE*OPE",
+  "datum": "2026-12-07"
+ }
+]
