@@ -125,7 +125,7 @@
     // Anbieter: bekannte Namen aus der Tarifliste, sonst erste Zeile
     const klein = t.toLowerCase();
     const treffer = bekannte.find(n => n && klein.includes(String(n).toLowerCase()));
-    const op = t.match(/(?:Operator|Betreiber|Anbieter der Säule|Ladepunktbetreiber|CPO)\s*:?\s*\n?\s*([A-Za-zÄÖÜäöüß0-9][^\n]{1,50})/i);
+    const op = t.match(/(?:Operator|Betreiber(?! der Säule)|Ladepunktbetreiber|CPO)\s*:?\s*\n?\s*([A-Za-zÄÖÜäöüß0-9][^\n]{1,50})/i);
     v.betreiber = (op && op[1].trim()) || treffer || (opt.bild ? '' : t.split('\n').map(z => z.trim()).find(z => /[A-Za-zÄÖÜ]{3}/.test(z) && !/rechnung|seite|datum/i.test(z)) || '').split(',')[0].slice(0, 60);
     if (v.betreiber.includes(':') && /\d{1,2}:\d{2}/.test(v.betreiber)) v.betreiber = '';   // Statusleiste („13:26 …“)
     return v;
@@ -191,6 +191,9 @@
       let tarife = { tarife: [], adhoc: [] };
       try { tarife = await (await fetch('tarife.json', { cache: 'no-cache' })).json(); } catch (e) { /* ohne Liste */ }
       const bekannte = (tarife.adhoc || []).map(a => a.name).concat((tarife.tarife || []).map(t => t.name));
+      if (/Ausgelesen\s*[–-]\s*bitte pr(?:ü|u)fen|Mit anderen HA-Auto-Nutzern/i.test(text)) {
+        T.ui.zu(); T.ui.toast('Das ist ein Screenshot von HA Auto selbst – bitte den Screenshot aus der Lade-App wählen'); return;
+      }
       const v = auswerten(text, bekannte, { bild: datei.type.startsWith('image/') }); abgleichen(v, saeule);
       zeigen(v, tarife, datei.type.startsWith('image/') ? 'screenshot' : 'rechnung', nachSpeichern);
     };
