@@ -80,6 +80,7 @@ def erkennen(hass) -> dict:
                     "laedt": such("binary_sensor", lambda e: attr(e, "device_class") == "battery_charging" or "lade" in txt(e) or "charg" in txt(e)),
                     "stecker": such("binary_sensor", lambda e: attr(e, "device_class") == "plug" or "stecker" in txt(e) or "plug" in txt(e)),
                     "restladezeit": such("sensor", lambda e: attr(e, "device_class") == "duration" and re.search(r"lade|charg", txt(e))),
+                    "batterietemperatur": such("sensor", lambda e: attr(e, "device_class") == "temperature" and re.search(r"batter", txt(e))),
                     "aussentemperatur": such("sensor", lambda e: attr(e, "device_class") == "temperature" and re.search(r"au(ss|ß)en|outside|outdoor", txt(e))),
                 }.items() if v},
             })

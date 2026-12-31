@@ -34,6 +34,7 @@
           "laedt": "Charging (on/off)",
           "stecker": "Plugged in (on/off)",
           "restladezeit": "Remaining charge time",
+          "batterietemperatur": "Battery temperature",
           "aussentemperatur": "Outside temperature (car)",
           "wetter": "Weather (fallback temperature)",
           "handy": "Phone location (Companion app, high accuracy)",

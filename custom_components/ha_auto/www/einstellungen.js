@@ -3,7 +3,7 @@
 (function (T) {
   const { esc } = T.ui;
   const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
-  const DOMAIN = { akku: 'sensor', reichweite: 'sensor', kilometerstand: 'sensor', restladezeit: 'sensor', aussentemperatur: 'sensor',
+  const DOMAIN = { akku: 'sensor', reichweite: 'sensor', kilometerstand: 'sensor', restladezeit: 'sensor', batterietemperatur: 'sensor', aussentemperatur: 'sensor',
     standort: 'device_tracker', handy: 'device_tracker', laedt: 'binary_sensor', stecker: 'binary_sensor', android_auto: 'binary_sensor,input_boolean', wetter: 'weather,sensor' };
   let d = null, el = null, offen = new Set(['fahrer']), zurueckZu = 'fahrten', timer = null, warte = new Set(), status = '';
 
@@ -60,7 +60,7 @@
   const GRUPPEN = [
     ['🚗', 'Fahrzeugdaten', 'Kommen aus der Integration deines Autos.', ['kilometerstand', 'aussentemperatur', 'wetter']],
     ['📍', 'Standort', 'Wo steht das Auto? Grundlage für Karte, Reichweite und Fahrtenbuch.', ['standort']],
-    ['🔋', 'Batterie & Laden', 'Akku, Reichweite und Ladezustand.', ['akku', 'reichweite', 'laedt', 'stecker', 'restladezeit']],
+    ['🔋', 'Batterie & Laden', 'Akku, Reichweite und Ladezustand.', ['akku', 'reichweite', 'batterietemperatur', 'laedt', 'stecker', 'restladezeit']],
     ['📱', 'Handy-Schnittstelle', 'Haupt-Handy für Ladewächter, Routen und Benachrichtigungen. Weitere Handys und Fahrer stehen unter „Fahrer & Fahrtenbuch“.', ['handy', 'android_auto']],
   ];
   /* aktueller Wert einer Entität, z. B. „100 %“ – hilft beim Prüfen der Zuordnung */
@@ -79,6 +79,7 @@
     if (rolle === 'stecker') return x.wert === 'on' ? 'eingesteckt' : 'nicht eingesteckt';
     if (rolle === 'android_auto') return x.wert === 'on' ? 'AA verbunden' : '';
     if (rolle === 'handy') return x.name || '';
+    if (rolle === 'batterietemperatur') return x.wert + (x.einheit ? ' ' + x.einheit : '');
     if (rolle === 'restladezeit' || rolle === 'wetter' || rolle === 'aussentemperatur') return '';
     const w = { home: 'zu Hause', not_home: 'unterwegs' }[x.wert] || x.wert;
     return w + (x.einheit && !/[a-z]/i.test(w) ? ' ' + x.einheit : '');

@@ -34,6 +34,7 @@
           "laedt": "Lädt gerade (an/aus)",
           "stecker": "Stecker eingesteckt (an/aus)",
           "restladezeit": "Verbleibende Ladezeit",
+          "batterietemperatur": "Batterietemperatur",
           "aussentemperatur": "Außentemperatur am Auto",
           "wetter": "Wetter (Ersatz für die Außentemperatur)",
           "handy": "Handy-Standort (Companion-App, hohe Genauigkeit)",
