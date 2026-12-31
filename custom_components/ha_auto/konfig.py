@@ -20,7 +20,7 @@ ROLLEN: dict[str, tuple[str, str]] = {
     "stecker": ("", "Stecker eingesteckt (an/aus)"),
     "restladezeit": ("", "Verbleibende Ladezeit"),
     "aussentemperatur": ("", "Außentemperatur am Auto"),
-    "wetter": ("weather.forecast_home", "Wetter (Ersatz für die Außentemperatur)"),
+    "wetter": ("sensor.ha_auto_temperatur_am_auto", "Temperatur am Standort des Autos (Ersatz für die Außentemperatur)"),
     "handy": ("", "Handy-Standort (Companion-App, hohe Genauigkeit)"),
     "android_auto": ("", "Android Auto bzw. CarPlay verbunden (binary_sensor oder input_boolean)"),
     "benachrichtigung": ("", "Benachrichtigungsdienst des Handys"),

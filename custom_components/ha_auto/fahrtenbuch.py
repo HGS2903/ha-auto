@@ -383,7 +383,10 @@ class Fahrtenbuch:
         t = _zahl(h, konfig.e("aussentemperatur"), None)
         if t is None:
             w = h.states.get(konfig.e("wetter"))
-            t = float((w.attributes.get("temperature") if w else None) or 10)
+            try:
+                t = float(w.state if w and w.domain == "sensor" else (w.attributes.get("temperature") if w else None) or 10)
+            except (TypeError, ValueError):
+                t = 10
         band = ("unter 0 °C" if t < 0 else "0–5 °C" if t < 5 else "5–10 °C" if t < 10 else "10–15 °C" if t < 15
                 else "15–20 °C" if t < 20 else "20–25 °C" if t < 25 else "über 25 °C")
         v = h.states.get("sensor.ha_auto_verbrauch")

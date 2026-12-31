@@ -56,7 +56,7 @@
     /* Gewählte Entitäten (Einstellungen der Integration) */
     konfig: { rollen: {}, zahlen: {}, fahrzeug: null },
     STANDARD: {
-      wetter: 'weather.forecast_home'
+      wetter: 'sensor.ha_auto_temperatur_am_auto'
     },
     e(rolle) { return (this.konfig.rollen || {})[rolle] || this.STANDARD[rolle]; },
     /* Name und Hersteller des Autos (aus dem Gerät in HA), z. B. „Mein Auto“ / „Hersteller“ */

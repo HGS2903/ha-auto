@@ -4,7 +4,7 @@
   const { esc } = T.ui;
   const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
   const DOMAIN = { akku: 'sensor', reichweite: 'sensor', kilometerstand: 'sensor', restladezeit: 'sensor', aussentemperatur: 'sensor',
-    standort: 'device_tracker', handy: 'device_tracker', laedt: 'binary_sensor', stecker: 'binary_sensor', android_auto: 'binary_sensor,input_boolean', wetter: 'weather' };
+    standort: 'device_tracker', handy: 'device_tracker', laedt: 'binary_sensor', stecker: 'binary_sensor', android_auto: 'binary_sensor,input_boolean', wetter: 'weather,sensor' };
   let d = null, el = null, offen = new Set(['fahrer']), zurueckZu = 'fahrten', timer = null, warte = new Set(), status = '';
 
   /* ------------------------------------------------------------------ Hilfen */

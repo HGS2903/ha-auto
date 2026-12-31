@@ -39,9 +39,10 @@
       return { wert: `${fmt.zahl(akku * kwhJeProzent(), 1)} kWh`, quelle: `geschätzt: ${fmt.zahl(akku)} % × ${fmt.zahl(kwhJeProzent(), 2)} kWh je %` };
     }
     if (k === 'aussentemperatur') {
-      const w = D.attr(D.e('wetter'));
-      if (w.temperature === undefined || w.temperature === null) return null;
-      return { wert: `${fmt.zahl(w.temperature, 1)} °C`, quelle: 'aus dem Wetterdienst (Zuhause)' };
+      const id = D.e('wetter'), w = D.attr(id);
+      const t = id && id.startsWith('sensor.') ? D.num(id) : w.temperature;
+      if (t === undefined || t === null) return null;
+      return { wert: `${fmt.zahl(t, 1)} °C`, quelle: id && id.startsWith('sensor.') ? `vom Wetterdienst am Standort des Autos${w.ort ? ' (' + w.ort + ')' : ''}` : 'aus dem Wetterdienst (Zuhause)' };
     }
     return null;
   }

@@ -70,7 +70,8 @@
      Akku bei Ankunft (jetzt minus Weg dorthin) × kWh je % aus den Rechnungen, passend zur Außentemperatur */
   function kwhJeProzent() {
     const a = D.attr('sensor.ha_auto_ladevorgaenge') || {};
-    const t = D.num(D.e('aussentemperatur')) ?? (D.zustand[D.e('wetter')] || { attributes: {} }).attributes.temperature;
+    const we = D.e('wetter') || '';
+    const t = D.num(D.e('aussentemperatur')) ?? (we.startsWith('sensor.') ? D.num(we) : (D.zustand[we] || { attributes: {} }).attributes.temperature);
     const tab = a.kwh_pro_prozent_nach_temperatur || {};
     if (t !== undefined && t !== null) {
       for (const [k, v] of Object.entries(tab)) {

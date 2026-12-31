@@ -426,7 +426,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN + "_fahrtarten"] = _fahrtart_schluessel(entry.options)
     from . import konfig as _k  # noqa: PLC0415
     _k._abgeleitet["benachrichtigung"] = _k.benachrichtigung_ableiten(hass)
-    await hass.config_entries.async_forward_entry_setups(entry, ["switch"])
+    await hass.config_entries.async_forward_entry_setups(entry, ["switch", "sensor"])
     if isinstance(hass.data.get(DOMAIN), dict) and hass.data[DOMAIN].get("ladewaechter"):
         hass.data[DOMAIN]["ladewaechter"].starten()   # nach Neuladen des Eintrags
         if hass.data[DOMAIN].get("fahrtenbuch"):
@@ -720,7 +720,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    await hass.config_entries.async_unload_platforms(entry, ["switch"])
+    await hass.config_entries.async_unload_platforms(entry, ["switch", "sensor"])
     w = (hass.data.get(DOMAIN) or {}).get("ladewaechter") if isinstance(hass.data.get(DOMAIN), dict) else None
     if w:
         w.stoppen()

@@ -23,7 +23,7 @@ from .konfig import ROLLEN, SCHALTER, ZAHLEN
 DOMAENEN = {
     "akku": "sensor", "reichweite": "sensor", "kilometerstand": "sensor", "standort": "device_tracker",
     "laedt": "binary_sensor", "stecker": "binary_sensor", "restladezeit": "sensor", "aussentemperatur": "sensor",
-    "wetter": "weather", "handy": "device_tracker", "android_auto": ["binary_sensor", "input_boolean"],
+    "wetter": ["weather", "sensor"], "handy": "device_tracker", "android_auto": ["binary_sensor", "input_boolean"],
 }
 TAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 ALLE = "_alle"
