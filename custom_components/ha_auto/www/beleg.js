@@ -36,9 +36,25 @@
     return text;
   }
 
+  /* Bild vorbereiten: Graustufen, dunkle Apps (Dark Mode) umkehren, kleine Bilder vergrößern */
+  async function vorbereiten(datei) {
+    try {
+      const bmp = await createImageBitmap(datei, { imageOrientation: 'from-image' });
+      const f = bmp.width < 1000 ? 2 : 1;
+      const c = document.createElement('canvas'); c.width = bmp.width * f; c.height = bmp.height * f;
+      const x = c.getContext('2d'); x.drawImage(bmp, 0, 0, c.width, c.height);
+      const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+      let summe = 0;
+      for (let i = 0; i < p.length; i += 4) { const g = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]; p[i] = p[i + 1] = p[i + 2] = g; summe += g; }
+      if (summe / (p.length / 4) < 128) for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = 255 - p[i];
+      x.putImageData(d, 0, 0);
+      return c;
+    } catch (e) { return datei; }
+  }
+
   async function bildText(datei, fortschritt) {
     await skript(TESS);
-    const { data } = await window.Tesseract.recognize(datei, 'deu', { logger: m => m.status === 'recognizing text' && fortschritt && fortschritt(m.progress) });
+    const { data } = await window.Tesseract.recognize(await vorbereiten(datei), 'deu', { logger: m => m.status === 'recognizing text' && fortschritt && fortschritt(m.progress) });
     return data.text || '';
   }
 
@@ -112,7 +128,9 @@
       if (z.length) einzel = z[0];
     }
     const ausBetrag = v.betrag && v.kwh ? runde((v.betrag - (v.start || 0)) / v.kwh) : null;
-    v.preis = lKwh != null ? runde(lKwh) : jeKwh ? runde(zahl(jeKwh[1])) : einzel != null ? runde(einzel) : ausBetrag;
+    // Cent-Angaben („69 ct/kWh“, „59 Cent pro kWh“) haben Vorrang
+    const ct = t.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:ct|Cent)\s*(?:\/|pro|je)\s*kWh/i);
+    v.preis = ct ? runde(zahl(ct[1]) / 100) : lKwh != null ? runde(lKwh) : jeKwh ? runde(zahl(jeKwh[1])) : einzel != null ? runde(einzel) : ausBetrag;
     if (lStart != null && lStart <= 5) v.start = runde(lStart);
     const bl2 = t.match(/(\d[.,]\d{2,4})\s*€?\s*\/\s*min(?:ute)?\.?\s*(?:ab|nach)\s*(\d{1,4})/i);
     if (!v.blockier && bl2) v.blockier = { ab: +bl2[2], min: runde(zahl(bl2[1])) };
@@ -125,7 +143,7 @@
     // Anbieter: bekannte Namen aus der Tarifliste, sonst erste Zeile
     const klein = t.toLowerCase();
     const treffer = bekannte.find(n => n && klein.includes(String(n).toLowerCase()));
-    const op = t.match(/(?:Operator|Betreiber(?! der Säule)|Ladepunktbetreiber|CPO)\s*:?\s*\n?\s*([A-Za-zÄÖÜäöüß0-9][^\n]{1,50})/i);
+    const op = t.match(/(?:^|\n)\s*(?:Operator|Betreiber(?! der Säule)|Ladepunktbetreiber|CPO)\s*:?\s*\n?\s*([A-Za-zÄÖÜäöüß0-9][^\n]{1,50})/i);
     v.betreiber = (op && op[1].trim()) || treffer || (opt.bild ? '' : t.split('\n').map(z => z.trim()).find(z => /[A-Za-zÄÖÜ]{3}/.test(z) && !/rechnung|seite|datum/i.test(z)) || '').split(',')[0].slice(0, 60);
     if (v.betreiber.includes(':') && /\d{1,2}:\d{2}/.test(v.betreiber)) v.betreiber = '';   // Statusleiste („13:26 …“)
     return v;
