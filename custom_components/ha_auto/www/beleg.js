@@ -5,7 +5,7 @@
   'use strict';
 
   /* Adresse des Cloudflare-Workers (leer = Meldung über das GitHub-Formular) */
-  const MELDESTELLE = '';
+  const MELDESTELLE = 'https://ha-auto-preise.hannesgschroeder.workers.dev';
   const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
   const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
   const ADHOC = 'Ad-hoc (Zahlung direkt an der Säule)';
