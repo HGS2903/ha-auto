@@ -62,6 +62,9 @@
     const evse = t.match(/\b([A-Z]{2})\s?\*\s?([A-Z0-9]{3})\s?\*\s?(E[A-Z0-9]{1,30}(?:\*[A-Z0-9]{1,10})*)/)
       || t.match(/(?:EVSE|Ladepunkt)[^A-Z\n]{0,15}\b([A-Z]{2})([A-Z0-9]{3})(E[A-Z0-9]{3,30})\b/);
     if (evse) v.evse = `${evse[1]}*${evse[2]}*${evse[3]}`;
+    // gekürzte Nummer aus Apps („DE...907176*3“) – wird mit den Ladepunkten der gewählten Säule abgeglichen
+    const teil = !evse && t.match(/\b([A-Z]{2})\s?(?:\.{2,}|…)\s?([A-Z0-9][A-Z0-9*]{3,30})/);
+    if (teil) v.evse_teil = teil[2];
 
     const d = t.match(/\b(\d{1,2})\.(\d{1,2})\.(20\d\d)\b/);
     if (d) v.datum = `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`;
@@ -130,7 +133,26 @@
   const k = x => (x === null || x === undefined || x === '' ? '' : String(x).replace('.', ','));
 
   /* Ablauf: Datei wählen → auslesen → prüfen → „für mich speichern“ und/oder „mit anderen teilen“ */
-  async function oeffnen(nachSpeichern) {
+  /* saeule (optional, aus dem Säulen-Fenster): {betreiber, name, adr, evse: [IDs]} */
+  const roh = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const mitStern = id => { const t = String(id || '').replace(/\s/g, ''); return t.includes('*') || t.length < 6 ? t : t.slice(0, 2) + '*' + t.slice(2, 5) + '*' + t.slice(5); };
+  function abgleichen(v, saeule) {
+    if (!saeule) return;
+    const ids = (saeule.evse || []).filter(Boolean);
+    v.saeule = saeule;
+    if (saeule.betreiber) { if (v.betreiber && roh(v.betreiber) !== roh(saeule.betreiber)) v.betreiber_text = v.betreiber; v.betreiber = saeule.betreiber; }
+    if (!ids.length) return;
+    if (v.evse) { v.passt = ids.some(i => roh(i) === roh(v.evse) || roh(i).startsWith(roh(v.evse)) || roh(v.evse).startsWith(roh(i))); return; }
+    if (v.evse_teil) {
+      const t = roh(v.evse_teil);
+      const treffer = ids.filter(i => roh(i).endsWith(t) || roh(i).includes(t));
+      if (treffer.length) { v.evse = mitStern(treffer[0]); v.passt = true; } else v.passt = false;
+      return;
+    }
+    if (ids.length === 1) v.evse = mitStern(ids[0]);
+  }
+
+  async function oeffnen(nachSpeichern, saeule) {
     const eingabe = document.createElement('input');
     eingabe.type = 'file'; eingabe.accept = 'application/pdf,image/*';
     eingabe.onchange = async () => {
@@ -142,7 +164,8 @@
       let tarife = { tarife: [], adhoc: [] };
       try { tarife = await (await fetch('tarife.json', { cache: 'no-cache' })).json(); } catch (e) { /* ohne Liste */ }
       const bekannte = (tarife.adhoc || []).map(a => a.name).concat((tarife.tarife || []).map(t => t.name));
-      zeigen(auswerten(text, bekannte), tarife, datei.type.startsWith('image/') ? 'screenshot' : 'rechnung', nachSpeichern);
+      const v = auswerten(text, bekannte); abgleichen(v, saeule);
+      zeigen(v, tarife, datei.type.startsWith('image/') ? 'screenshot' : 'rechnung', nachSpeichern);
     };
     eingabe.click();
   }
@@ -154,7 +177,7 @@
     const hinweis = bild ? 'Aus dem Screenshot gelesen – bitte prüfen und <b>die Ladekarte bzw. App wählen</b>, deren Preis das ist.'
       : v.sicher ? 'Preis passt zum Rechnungsbetrag.' : '⚠ Nicht alles sicher erkannt – bitte die Werte mit dem Beleg vergleichen.';
     const sh = T.ui.sheet(`<h3>🧾 Ausgelesen – bitte prüfen</h3>
-      <p class="unter">${hinweis}${v.kwh ? ` Geladen: ${k(v.kwh)} kWh` : ''}${v.betrag ? ` · Betrag ${k(v.betrag.toFixed(2))} €` : ''}${v.blockier ? `<br>Blockiergebühr erkannt: ${k(v.blockier.min.toFixed(2))} €/Min. ab ${v.blockier.ab} Min. (wird nicht mitgemeldet)` : ''}</p>
+      <p class="unter">${hinweis}${v.kwh ? ` Geladen: ${k(v.kwh)} kWh` : ''}${v.betrag ? ` · Betrag ${k(v.betrag.toFixed(2))} €` : ''}${v.saeule ? `<br>Säule: <b>${esc(v.saeule.name || v.saeule.betreiber || '')}</b>${v.saeule.adr ? ', ' + esc(v.saeule.adr) : ''}${v.passt === true ? ' · ✓ Ladepunkt passt' : v.passt === false ? ` · ⚠ Ladepunkt „${esc(v.evse_teil || v.evse)}“ gehört nicht zu dieser Säule – bitte prüfen` : ''}${v.betreiber_text ? ` · im Beleg steht „${esc(v.betreiber_text)}“` : ''}` : ''}${v.blockier ? `<br>Blockiergebühr erkannt: ${k(v.blockier.min.toFixed(2))} €/Min. ab ${v.blockier.ab} Min. (wird nicht mitgemeldet)` : ''}</p>
       <label class="feld"><span>${bild ? 'Preis gilt für (Ladekarte / App)' : 'Bezahlt mit'}</span><select class="eingabe" id="bl-karte">${bild ? '<option value="" selected>– bitte wählen –</option>' : ''}${karten.map(n => `<option${n === v.karte ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       <label class="feld"><span>Betreiber der Säule</span><input class="eingabe" id="bl-betr" value="${esc(v.betreiber)}"></label>
       <label class="feld"><span>Ladepunkt-Nummer (EVSE-ID)${bild && !v.evse ? ' – optional, im Screenshot oft gekürzt' : ''}</span><input class="eingabe" id="bl-evse" value="${esc(v.evse)}" placeholder="z. B. DE*AEG*E00041*001"></label>
@@ -192,6 +215,6 @@
     };
   }
 
-  T.beleg = { lesen, auswerten, melden, oeffnen, githubLink, ADHOC, get mitWorker() { return !!MELDESTELLE; } };
+  T.beleg = { lesen, auswerten, abgleichen, melden, oeffnen, githubLink, ADHOC, get mitWorker() { return !!MELDESTELLE; } };
   if (typeof module !== 'undefined') module.exports = T.beleg;
 })(typeof window !== 'undefined' ? (window.T = window.T || {}) : {});

@@ -568,7 +568,8 @@
       <button class="btn primaer" id="ep-ok" style="width:100%">Speichern</button>
       ${T.beleg ? '<button class="btn glasknopf" id="ep-beleg" style="width:100%;margin-top:8px">🧾 Stattdessen Rechnung oder Screenshot einlesen</button>' : ''}`);
     const bl = sh.querySelector('#ep-beleg');
-    if (bl) bl.onclick = () => T.beleg.oeffnen(async () => { tarife = null; await tarifeLaden(); if (karte && ebenen && ladeDaten) zeichneSaeulen(ladeDaten, standort(), document.querySelector('#rw-info'), D.num(D.e('reichweite'))); });
+    const saeule = { betreiber: s.op || s.n || '', name: s.n || '', adr: s.adr || '', evse: (s.evse || []).map(e => (Array.isArray(e) ? e[0] : e)) };
+    if (bl) bl.onclick = () => T.beleg.oeffnen(async () => { tarife = null; await tarifeLaden(); if (karte && ebenen && ladeDaten) zeichneSaeulen(ladeDaten, standort(), document.querySelector('#rw-info'), D.num(D.e('reichweite'))); }, saeule);
     sh.querySelector('#ep-ok').onclick = async () => {
       const neuBetr = sh.querySelector('#ep-betr').value.trim();
       if (!neuBetr) { T.ui.toast('Bitte einen Betreiber angeben'); return; }
