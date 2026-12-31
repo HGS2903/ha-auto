@@ -54,16 +54,33 @@
   const runde = (x, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
 
   /* Text → Vorschlag. Alles wird danach vom Nutzer bestätigt oder korrigiert. */
-  function auswerten(roh, bekannte = []) {
+  /* Bezeichnung → Zahl in derselben Zeile oder in den nächsten zwei Zeilen (so sind Apps und Rechnungen aufgebaut) */
+  function nachLabel(zeilen, muster, nichtMuster) {
+    for (let i = 0; i < zeilen.length; i++) {
+      const m = zeilen[i].match(muster);
+      if (!m || (nichtMuster && nichtMuster.test(zeilen[i]))) continue;
+      const rest = [zeilen[i].slice(m.index + m[0].length), zeilen[i + 1] || '', zeilen[i + 2] || ''];
+      for (const z of rest) {
+        const n = z.match(/(?:€|EUR)?\s*(\d{1,3}[.,]\d{2,4})(?!\d)\s*(?:€|EUR|Euro)?/);
+        if (n && !/^\s*kWh/i.test(z.slice(n.index + n[0].length))) return zahl(n[1]);   // „15,6858 kWh“ ist eine Menge, kein Preis
+      }
+    }
+    return null;
+  }
+
+  function auswerten(roh, bekannte = [], opt = {}) {
     // Zeilenumbrüche, die eine Zahl zerreißen („14,765⏎8 kWh“), wieder zusammenfügen
     const t = String(roh).replace(/\r/g, '').replace(/(\d+,\d+)\s*\n\s*(\d+)\s*kWh/g, '$1$2 kWh').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n');
     const v = { art: 'adhoc', karte: ADHOC, betreiber: '', evse: '', preis: null, start: 0, datum: '', kwh: null, betrag: null, sicher: false };
 
+    const zeilen = t.split('\n').map(z => z.trim()).filter(Boolean);
+    const evseLabel = t.match(/(?:Ladeger(?:ä|a)t-?ID|Lader-?ID|Ladepunkt(?:-?ID|-?Nr\.?|nummer)?|EVSE(?:-?ID)?|Charge ?point ?ID|Stations?-?ID)\s*:?\s*([A-Z]{2}\*?[A-Z0-9]{3}\*?E?[A-Z0-9*]{3,30})/i);
     const evse = t.match(/\b([A-Z]{2})\s?\*\s?([A-Z0-9]{3})\s?\*\s?(E[A-Z0-9]{1,30}(?:\*[A-Z0-9]{1,10})*)/)
       || t.match(/(?:EVSE|Ladepunkt)[^A-Z\n]{0,15}\b([A-Z]{2})([A-Z0-9]{3})(E[A-Z0-9]{3,30})\b/);
     if (evse) v.evse = `${evse[1]}*${evse[2]}*${evse[3]}`;
+    else if (evseLabel) v.evse = mitStern(evseLabel[1].toUpperCase());
     // gekürzte Nummer aus Apps („DE...907176*3“) – wird mit den Ladepunkten der gewählten Säule abgeglichen
-    const teil = !evse && t.match(/\b([A-Z]{2})\s?(?:\.{2,}|…)\s?([A-Z0-9][A-Z0-9*]{3,30})/);
+    const teil = !v.evse && t.match(/\b([A-Z]{2})\s?(?:\.{2,}|…)\s?([A-Z0-9][A-Z0-9*]{3,30})/);
     if (teil) v.evse_teil = teil[2];
 
     const d = t.match(/\b(\d{1,2})\.(\d{1,2})\.(20\d\d)\b/);
@@ -72,6 +89,11 @@
     const kwh = [...t.matchAll(/(\d{1,3}(?:[.,]\d{1,4})?)\s*kWh\b(?!\s*\))/gi)].map(m => zahl(m[1])).filter(x => x >= 1 && x <= 150);
     if (kwh.length) v.kwh = kwh[0];
 
+    // Apps: „kWh-Preis 0,59€“, „Tarif pro kWh € 0.6900“, „Transaktionsgebühr 1,19€“, „Pro Sitzung € 0.5000“
+    const lKwh = nachLabel(zeilen, /(kWh-?Preis|Preis\s*(?:pro|je|\/)\s*kWh|Tarif\s*(?:pro|je|\/)\s*kWh|Energiepreis|Arbeitspreis|Ladepreis|Strompreis|(?:pro|je)\s*kWh)/i, /Blockier|Minute/i);
+    const lStart = nachLabel(zeilen, /(Transaktionsgeb(?:ü|u)hr|Startgeb(?:ü|u)hr|Startpreis|Startpauschale|Sitzungsgeb(?:ü|u)hr|(?:pro|je)\s*(?:Sitzung|Session|Ladevorgang|Vorgang)|Session ?fee|Freischaltgeb(?:ü|u)hr|Autorisierungsgeb(?:ü|u)hr)/i);
+    const lBlock = nachLabel(zeilen, /Blockiergeb(?:ü|u)hr(?!\s*(?:pro Minute\s*nach|max))/i, /Maximal/i);
+    const lBlockAb = t.match(/(?:nach|ab)\s*(\d{1,4})\s*(?:Min|min)/);
     // ausdrücklicher Preis je kWh („0,49 €/kWh“, „Preis pro kWh 0,49“)
     const jeKwh = t.match(new RegExp(Z + '\\s*(?:€|EUR|Euro)?\\s*(?:/|je|pro)\\s*kWh', 'i')) || t.match(new RegExp('(?:pro|je|/)\\s*kWh[^\\d\\n]{0,25}' + Z, 'i'));
     const start = t.match(/(?:Start(?:pauschale|gebühr|gebuehr|preis)?|(?:pro|je) (?:Sitzung|Session|Ladevorgang|Vorgang)|Sitzungsgebühr|Grundpreis je Ladung)[^\d\n]*(?:\n[^\d\n]*){0,2}?(\d{1,2}[.,]\d{2,4})/i);
@@ -90,7 +112,11 @@
       if (z.length) einzel = z[0];
     }
     const ausBetrag = v.betrag && v.kwh ? runde((v.betrag - (v.start || 0)) / v.kwh) : null;
-    v.preis = jeKwh ? runde(zahl(jeKwh[1])) : einzel != null ? runde(einzel) : ausBetrag;
+    v.preis = lKwh != null ? runde(lKwh) : jeKwh ? runde(zahl(jeKwh[1])) : einzel != null ? runde(einzel) : ausBetrag;
+    if (lStart != null && lStart <= 5) v.start = runde(lStart);
+    const bl2 = t.match(/(\d[.,]\d{2,4})\s*€?\s*\/\s*min(?:ute)?\.?\s*(?:ab|nach)\s*(\d{1,4})/i);
+    if (!v.blockier && bl2) v.blockier = { ab: +bl2[2], min: runde(zahl(bl2[1])) };
+    if (!v.blockier && lBlock != null && lBlock < 2) v.blockier = { ab: lBlockAb ? +lBlockAb[1] : 0, min: runde(lBlock) };
     // Gegenprobe: Gesamtbetrag ÷ kWh muss passen (sonst eher netto oder falsch gelesen)
     if (v.preis && ausBetrag && Math.abs(ausBetrag - v.preis) > 0.02 && Math.abs(ausBetrag - runde(v.preis * 1.19)) <= 0.02) v.preis = ausBetrag;
     v.sicher = !!(v.preis && ausBetrag && Math.abs(ausBetrag - v.preis) <= 0.02);
@@ -100,7 +126,8 @@
     const klein = t.toLowerCase();
     const treffer = bekannte.find(n => n && klein.includes(String(n).toLowerCase()));
     const op = t.match(/(?:Operator|Betreiber|Anbieter der Säule|Ladepunktbetreiber|CPO)\s*:?\s*\n?\s*([A-Za-zÄÖÜäöüß0-9][^\n]{1,50})/i);
-    v.betreiber = (op && op[1].trim()) || treffer || (t.split('\n').map(z => z.trim()).find(z => /[A-Za-zÄÖÜ]{3}/.test(z) && !/rechnung|seite|datum/i.test(z)) || '').split(',')[0].slice(0, 60);
+    v.betreiber = (op && op[1].trim()) || treffer || (opt.bild ? '' : t.split('\n').map(z => z.trim()).find(z => /[A-Za-zÄÖÜ]{3}/.test(z) && !/rechnung|seite|datum/i.test(z)) || '').split(',')[0].slice(0, 60);
+    if (v.betreiber.includes(':') && /\d{1,2}:\d{2}/.test(v.betreiber)) v.betreiber = '';   // Statusleiste („13:26 …“)
     return v;
   }
 
@@ -164,7 +191,7 @@
       let tarife = { tarife: [], adhoc: [] };
       try { tarife = await (await fetch('tarife.json', { cache: 'no-cache' })).json(); } catch (e) { /* ohne Liste */ }
       const bekannte = (tarife.adhoc || []).map(a => a.name).concat((tarife.tarife || []).map(t => t.name));
-      const v = auswerten(text, bekannte); abgleichen(v, saeule);
+      const v = auswerten(text, bekannte, { bild: datei.type.startsWith('image/') }); abgleichen(v, saeule);
       zeigen(v, tarife, datei.type.startsWith('image/') ? 'screenshot' : 'rechnung', nachSpeichern);
     };
     eingabe.click();
