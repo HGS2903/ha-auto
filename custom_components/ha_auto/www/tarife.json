@@ -357,11 +357,18 @@
     "tanke",
     "rheinenergie"
    ],
-   "von": 0.36,
-   "bis": 0.75,
-   "preis": 0.555,
+   "von": 0.49,
+   "bis": null,
+   "preis": 0.49,
    "start": 0,
-   "quelle": "ladechef.de, Stand 21.–23.12.2026"
+   "quelle": "tanke.io, Stand 10.12.2026: AC 0,49 €/kWh, Blockiergebühr 0,10 €/Min. ab der 241. Minute (nur 9–21 Uhr); DC 0,59 €/kWh, 0,10 €/Min. ab der 61. Minute; keine Startgebühr",
+   "blockier": {
+    "min": 0.1,
+    "ab": 240,
+    "zeit": "9–21 Uhr"
+   },
+   "beleg": true,
+   "beleg_text": "laut tanke.io"
   },
   {
    "name": "Westfalen Weser",

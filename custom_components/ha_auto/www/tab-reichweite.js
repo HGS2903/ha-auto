@@ -135,8 +135,9 @@
       zusatz: [mkMin ? `inkl. ${fmt.eur(mk.min, 2)}/Min.${mk.min_ab ? ' ab ' + mk.min_ab + ' Min.' : ''} (≈ ${fmt.eur(mkMin, 2)}/kWh)` : (mk.min && mk.min_ab ? `Blockiergebühr ${fmt.eur(mk.min, 2)}/Min. erst ab ${mk.min_ab} Min.` : ''), ad && ad.nur_adhoc ? 'Nur ad hoc – Ladekarten werden hier nicht akzeptiert' : ''].filter(Boolean).join(' · ') || undefined }, mk.start));
     else if (ad) liste.push(zeile({ name: 'Ad-hoc ' + (ad.name || ''), preis: ad.preis,
       text: ad.bis ? `${fmt.zahl(ad.von, 2)}–${fmt.zahl(ad.bis, 2)} €` : fmt.eur(ad.preis, 2), grund: 0, eigen: true,
-      an: ad.bis ? `an der Säule · gerechnet ${fmt.eur(ad.preis, 2)}` : ad.beleg ? 'an der Säule · laut Rechnung' : 'an der Säule',
-      zusatz: ad.nur_adhoc ? 'Nur ad hoc – Ladekarten werden hier nicht akzeptiert' : undefined }, ad.start));
+      an: ad.bis ? `an der Säule · gerechnet ${fmt.eur(ad.preis, 2)}` : ad.beleg ? 'an der Säule · ' + (ad.beleg_text || 'laut Rechnung') : 'an der Säule',
+      zusatz: [ad.nur_adhoc ? 'Nur ad hoc – Ladekarten werden hier nicht akzeptiert' : '',
+        ad.blockier ? `Blockiergebühr ${fmt.eur(ad.blockier.min, 2)}/Min. ab ${ad.blockier.ab} Min.${ad.blockier.zeit ? ' (' + ad.blockier.zeit + ')' : ''}` : ''].filter(Boolean).join(' · ') || undefined }, ad.start));
     else if (osmPreis && osmPreis < 2) liste.push(zeile({ name: 'Ad-hoc', preis: osmPreis, text: fmt.eur(osmPreis, 2), grund: 0, eigen: true, an: 'Säulenpreis laut OSM' }, startOsm));
     else if (tarife.adhoc_mittel_ac) liste.push({ name: 'Ad-hoc', preis: tarife.adhoc_mittel_ac.preis, text: '≈ ' + fmt.eur(tarife.adhoc_mittel_ac.preis, 2),
       grund: 0, eigen: true, an: 'Ø Deutschland, Säulenpreis unbekannt', schaetzung: true });
