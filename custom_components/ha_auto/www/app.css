@@ -352,3 +352,13 @@ table.tab { border-collapse: separate; border-spacing: 0; width: max-content; mi
   background-repeat: no-repeat; background-position: right 14px center; }
 .e-chips .chip { border: 1.5px solid rgba(27, 188, 241, .75); }
 .e-inhalt .btn.glasknopf { border: 1.5px solid rgba(27, 188, 241, .75); }
+
+/* Einstellungen: aufklappbare Auswahlliste (Ladekarten) */
+.e-auswahl > summary b { white-space: normal; }
+.e-liste { display: flex; flex-direction: column; gap: 4px; }
+.e-zeile { display: flex; gap: 10px; align-items: flex-start; text-align: left; width: 100%; padding: 10px 8px; border: 0; border-radius: 12px;
+  background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.e-zeile:hover { background: rgba(27, 188, 241, .08); }
+.e-zeile.e-an { background: rgba(27, 188, 241, .14); }
+.e-zeile small { display: block; color: var(--text2); font-size: 13px; }
+.e-haken { font-size: 20px; line-height: 1; color: #1bbcf1; }

@@ -104,6 +104,10 @@ def _auswahl(hass) -> dict:
         e = ents.async_get(st.entity_id)
         g = devs.async_get(e.device_id) if e and e.device_id else None
         eintrag = {"id": st.entity_id, "name": st.name, "geraet": (g.name_by_user or g.name) if g else ""}
+        if st.domain in ("sensor", "binary_sensor", "device_tracker", "weather", "input_boolean"):
+            eintrag["wert"] = st.state
+            seit = dt_util.as_local(st.last_changed)
+            eintrag["seit"] = seit.strftime("%H:%M") if seit.date() == dt_util.now().date() else seit.strftime("%d.%m. %H:%M")
         if st.domain == "sensor":
             eintrag["dc"] = st.attributes.get("device_class") or ""
             eintrag["einheit"] = st.attributes.get("unit_of_measurement") or ""

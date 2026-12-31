@@ -56,29 +56,58 @@
   }
 
   /* ------------------------------------------------------------------ Bereiche */
+  /* Gruppen im Bereich „Fahrzeug & Entitäten“ */
+  const GRUPPEN = [
+    ['🚗', 'Fahrzeugdaten', 'Kommen aus der Integration deines Autos.', ['kilometerstand', 'aussentemperatur', 'wetter']],
+    ['📍', 'Standort', 'Wo steht das Auto? Grundlage für Karte, Reichweite und Fahrtenbuch.', ['standort']],
+    ['🔋', 'Batterie & Laden', 'Akku, Reichweite und Ladezustand.', ['akku', 'reichweite', 'laedt', 'stecker', 'restladezeit']],
+    ['📱', 'Handy-Schnittstelle', 'Haupt-Handy für Ladewächter, Routen und Benachrichtigungen. Weitere Handys und Fahrer stehen unter „Fahrer & Fahrtenbuch“.', ['handy', 'android_auto']],
+  ];
+  /* aktueller Wert einer Entität, z. B. „100 %“ – hilft beim Prüfen der Zuordnung */
+  function aktuell(rolle) {
+    const id = d.optionen[rolle], x = (DOMAIN[rolle] || 'sensor').split(',').flatMap(k => d.auswahl[k] || []).find(e => e.id === id);
+    if (!x || x.wert == null) return '';
+    const w = { on: 'an', off: 'aus', home: 'zu Hause', not_home: 'unterwegs', unknown: 'unbekannt', unavailable: 'nicht verfügbar' }[x.wert] || x.wert;
+    return `aktuell: ${esc(w)}${x.einheit && !/[a-z]/i.test(w) ? ' ' + esc(x.einheit) : ''}${x.seit ? ` · seit ${esc(x.seit)}` : ''}`;
+  }
+
   function fahrzeug() {
     const o = d.optionen, auto = (d.erkannt.autos || [])[0];
     const abweichend = auto && Object.entries(auto.rollen).some(([k, v]) => o[k] !== v);
-    let h = '<p class="e-erkl">Welche Entitäten gehören zu deinem Auto und deinem Handy? HA Auto schlägt passende Geräte selbst vor.</p>';
+    let h = '<p class="e-erkl">Welche Entitäten liefern die Daten deines Autos? HA Auto schlägt passende Geräte selbst vor. Neben jeder Auswahl steht der aktuelle Wert – so siehst du gleich, ob die Zuordnung stimmt.</p>';
     if (auto) h += `<div class="e-vorschlag">🔎 Erkannt: <b>${esc(auto.geraet)}</b> (${esc(auto.plattform)})${abweichend ? ' <button class="btn klein glasknopf" data-aktion-e="auto-uebernehmen">Vorschlag übernehmen</button>' : ' ✓'}</div>`;
-    for (const [rolle, titel] of Object.entries(d.rollen)) {
-      h += feld(titel, auswahl(rolle, DOMAIN[rolle] || 'sensor', '– nicht vorhanden –'));
+    const genutzt = new Set();
+    for (const [icon, titel, erkl, rollen] of GRUPPEN) {
+      h += `<h4 class="e-h4">${icon} ${titel}</h4><p class="e-hinweis">${erkl}</p>`;
+      for (const rolle of rollen) {
+        if (!d.rollen[rolle]) continue;
+        genutzt.add(rolle);
+        h += feld(d.rollen[rolle], auswahl(rolle, DOMAIN[rolle] || 'sensor', '– nicht vorhanden –'), aktuell(rolle));
+      }
+      if (titel === 'Standort') {
+        h += schalter('strecken_speichern', 'Fahrstrecken speichern (Karte und GPX je Fahrt)');
+        h += schalter('fahrtenbuch_schatten', 'Probelauf: Fahrtenbuch nur nach /media/auto_schatten/ schreiben (nach Neustart)');
+      }
+      if (titel === 'Batterie & Laden') {
+        h += feld('Nutzbare Akku-kWh je % (Ersatzwert)', zahl('kwh_je_prozent', '0.001'), 'Wird genutzt, solange HA Auto noch nichts aus deinen Ladungen gelernt hat.');
+        const st = Array.isArray(o.steckertypen) && o.steckertypen.length ? o.steckertypen : ['typ2', 'schuko'];
+        h += `<div class="feld"><span>Steckertypen deines Autos</span><div class="e-chips">${Object.entries(d.steckertypen_namen || {}).map(([k, n]) =>
+          `<button class="chip${st.includes(k) ? ' aktiv e-an' : ''}" data-stecker="${k}">${esc(n)}</button>`).join('')}</div>
+          <small class="e-hinweis">Karte, Android Auto, Ladewächter und Routenplanung zeigen nur Säulen mit diesen Steckern.</small></div>`;
+      }
+      if (titel === 'Handy-Schnittstelle') h += `<p class="e-hinweis">Benachrichtigungen gehen an ${esc(d.benachrichtigung || '–')} (aus dem Handy ermittelt).</p>`;
     }
-    h += feld('Nutzbare Akku-kWh je % (Ersatzwert)', zahl('kwh_je_prozent', '0.001'));
-    const st = Array.isArray(o.steckertypen) && o.steckertypen.length ? o.steckertypen : ['typ2', 'schuko'];
-    h += `<div class="feld"><span>Steckertypen deines Autos</span><div class="e-chips">${Object.entries(d.steckertypen_namen || {}).map(([k, n]) =>
-      `<button class="chip${st.includes(k) ? ' aktiv e-an' : ''}" data-stecker="${k}">${esc(n)}</button>`).join('')}</div>
-      <small class="e-hinweis">Karte, Android Auto, Ladewächter und Routenplanung zeigen nur Säulen mit diesen Steckern.</small></div>`;
-    h += schalter('strecken_speichern', 'Fahrstrecken speichern (Karte und GPX je Fahrt)');
-    h += schalter('fahrtenbuch_schatten', 'Probelauf: Fahrtenbuch nur nach /media/auto_schatten/ schreiben (nach Neustart)');
-    h += `<p class="e-hinweis">Benachrichtigungen gehen an ${esc(d.benachrichtigung || '–')} (aus dem Handy ermittelt).</p>`;
-    return bereich('fahrzeug', '🚗', 'Fahrzeug & Handy', auto ? `${esc(auto.geraet)} · ${esc(name('device_tracker', o.handy))}` : esc(name('device_tracker', o.handy)), h);
+    const rest = Object.keys(d.rollen).filter(k => !genutzt.has(k));
+    if (rest.length) { h += '<h4 class="e-h4">Weitere</h4>'; rest.forEach(k => { h += feld(d.rollen[k], auswahl(k, DOMAIN[k] || 'sensor', '– nicht vorhanden –'), aktuell(k)); }); }
+    return bereich('fahrzeug', '🚗', 'Fahrzeug & Entitäten', auto ? `${esc(auto.geraet)} · Akku, Standort, Handy` : 'Akku, Standort, Handy', h);
   }
 
   function tarife() {
     const o = d.optionen, wahl = Array.isArray(o.tarife) ? o.tarife : d.karten.map(k => k.name);
     let h = '<p class="e-erkl">Tippe die Ladekarten an, die du hast. Karte, Android Auto und Ladewächter rechnen dann mit deinen Karten und vergleichen mit dem Ad-hoc-Preis der Säule.</p>';
-    h += '<div class="e-chips">' + d.karten.map(k => `<button class="chip${wahl.includes(k.name) ? ' aktiv e-an' : ''}" data-karte="${esc(k.name)}" title="${esc(k.zusatz)}">${esc(k.name)}<small>${k.eigen != null ? ' ' + String(k.eigen).replace('.', ',') + ' €' : ''}${k.grund ? ' · ' + String(k.grund).replace('.', ',') + ' €/Mon.' : ''}</small></button>`).join('') + '</div>';
+    const gewaehlt = d.karten.filter(k => wahl.includes(k.name)).map(k => k.name);
+    h += `<details class="e-karte e-unter e-auswahl"${offen.has('karten') ? ' open' : ''} data-unter="karten"><summary><b>Meine Ladekarten: ${gewaehlt.length ? esc(gewaehlt.join(', ')) : 'keine gewählt'}</b><small>antippen zum Auswählen ▾</small></summary>
+      <div class="e-liste">${d.karten.map(k => `<button class="e-zeile${wahl.includes(k.name) ? ' e-an' : ''}" data-karte="${esc(k.name)}" title="${esc(k.zusatz)}"><span class="e-haken">${wahl.includes(k.name) ? '☑' : '☐'}</span><span>${esc(k.name)}<small>${k.eigen != null ? String(k.eigen).replace('.', ',') + ' €/kWh' : ''}${k.grund ? ' · ' + String(k.grund).replace('.', ',') + ' €/Monat' : ' · ohne Grundgebühr'}</small></span></button>`).join('')}</div></details>`;
     h += feld('Strompreis zu Hause (€/kWh)', zahl('strompreis', '0.0001'));
     h += '<h4 class="e-h4">Eigene Tarife</h4>';
     (o.eigene_tarife || []).forEach((t, i) => {
@@ -145,7 +174,7 @@
     neu.forEach(x => { h += `<button class="btn glasknopf klein" data-handy="${esc(x.handy)}">＋ ${esc(x.name)} hinzufügen (erkannt)</button>`; });
     h += '<button class="btn glasknopf klein" data-neu="fahrer">＋ Weiteres Handy von Hand</button>';
     const fest = o.fahrer.filter(f => f.fahrtart).length;
-    return bereich('fahrer', '👤', 'Fahrer & Handys', `${o.fahrer.length} ${o.fahrer.length === 1 ? 'Handy' : 'Handys'}${fest ? ` · ${fest} mit fester Fahrtart` : ' · Fahrtart je Handy festlegbar'}`, h);
+    return bereich('fahrer', '👤', 'Fahrer & Fahrtenbuch', `${o.fahrer.length} ${o.fahrer.length === 1 ? 'Handy' : 'Handys'}${fest ? ` · ${fest} mit fester Fahrtart` : ' · Fahrtart je Handy festlegbar'}`, h);
   }
 
   function mail() {
@@ -194,7 +223,10 @@
 
   document.addEventListener('input', e => {
     const x = e.target.closest('#s-einstellungen [data-pfad]');
-    if (x && (x.tagName === 'INPUT' && !x.dataset.bool)) setzen(x.dataset.pfad, wertVon(x));
+    if (x && (x.tagName === 'INPUT' && !x.dataset.bool)) {
+      setzen(x.dataset.pfad, wertVon(x));
+      if (/\.name$/.test(x.dataset.pfad)) { const b = x.closest('details.e-unter, .e-karte'); const t = b && b.querySelector('summary b, .e-fkopf b'); if (t) t.textContent = x.value || '–'; }
+    }
   });
   document.addEventListener('change', e => {
     const x = e.target.closest('#s-einstellungen [data-pfad]');
@@ -230,7 +262,7 @@
     if (b.dataset.karte) {
       let wahl = Array.isArray(o.tarife) ? o.tarife.slice() : d.karten.map(k => k.name);
       wahl = wahl.includes(b.dataset.karte) ? wahl.filter(k => k !== b.dataset.karte) : wahl.concat([b.dataset.karte]);
-      o.tarife = wahl; speichern('tarife'); zeichne(); return;
+      o.tarife = wahl; offen.add('karten'); speichern('tarife'); zeichne(); return;
     }
     if (b.dataset.buch) {
       const [i, key] = b.dataset.buch.split('|'), m = o.mail[+i];
