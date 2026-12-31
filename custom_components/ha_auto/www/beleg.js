@@ -86,7 +86,8 @@
 
   function auswerten(roh, bekannte = [], opt = {}) {
     // Zeilenumbrüche, die eine Zahl zerreißen („14,765⏎8 kWh“), wieder zusammenfügen
-    const t = String(roh).replace(/\r/g, '').replace(/(\d+,\d+)\s*\n\s*(\d+)\s*kWh/g, '$1$2 kWh').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n');
+    const t = String(roh).replace(/\r/g, '').replace(/(\d+,\d+)\s*\n\s*(\d+)\s*kWh/g, '$1$2 kWh').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n')
+      .replace(/\bk\s?(?:[il1|vV]|VV|vv|W)\s?[hH]\b/g, 'kWh');   // typische Lesefehler: „kih“, „kVh“, „k Wh“
     const v = { art: 'adhoc', karte: ADHOC, betreiber: '', evse: '', preis: null, start: 0, datum: '', kwh: null, betrag: null, sicher: false };
 
     const zeilen = t.split('\n').map(z => z.trim()).filter(Boolean);
@@ -128,10 +129,20 @@
       if (z.length) einzel = z[0];
     }
     const ausBetrag = v.betrag && v.kwh ? runde((v.betrag - (v.start || 0)) / v.kwh) : null;
+    // Apps mit Bezeichnungen links und Preisen rechts in eigener Spalte (Vattenfall): Preise in Reihenfolge zuordnen
+    let spalteKwh = null, spalteStart = null;
+    if (lKwh == null && opt.bild) {
+      const werte = zeilen.map(z => z.match(/^(?:€|EUR)?\s*(\d{1,3}[.,]\d{2,4})\s*(?:€|EUR)?$/)).filter(Boolean).map(m => zahl(m[1]));
+      if (werte.length && /(?:pro|je|\/)\s*kWh|kWh-?Preis/i.test(t)) {
+        if (werte[0] >= 0.2 && werte[0] <= 1.5) spalteKwh = werte[0];
+        if (werte.length > 1 && /Sitzung|Transaktion|Startgeb|Ladevorgang/i.test(t) && werte[1] <= 5) spalteStart = werte[1];
+      }
+    }
     // Cent-Angaben („69 ct/kWh“, „59 Cent pro kWh“) haben Vorrang
     const ct = t.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:ct|Cent)\s*(?:\/|pro|je)\s*kWh/i);
-    v.preis = ct ? runde(zahl(ct[1]) / 100) : lKwh != null ? runde(lKwh) : jeKwh ? runde(zahl(jeKwh[1])) : einzel != null ? runde(einzel) : ausBetrag;
+    v.preis = ct ? runde(zahl(ct[1]) / 100) : lKwh != null ? runde(lKwh) : spalteKwh != null ? runde(spalteKwh) : jeKwh ? runde(zahl(jeKwh[1])) : einzel != null ? runde(einzel) : ausBetrag;
     if (lStart != null && lStart <= 5) v.start = runde(lStart);
+    else if (spalteStart != null) v.start = runde(spalteStart);
     const bl2 = t.match(/(\d[.,]\d{2,4})\s*€?\s*\/\s*min(?:ute)?\.?\s*(?:ab|nach)\s*(\d{1,4})/i);
     if (!v.blockier && bl2) v.blockier = { ab: +bl2[2], min: runde(zahl(bl2[1])) };
     if (!v.blockier && lBlock != null && lBlock < 2) v.blockier = { ab: lBlockAb ? +lBlockAb[1] : 0, min: runde(lBlock) };
@@ -145,6 +156,7 @@
     const treffer = bekannte.find(n => n && klein.includes(String(n).toLowerCase()));
     const op = t.match(/(?:^|\n)\s*(?:Operator|Betreiber(?! der Säule)|Ladepunktbetreiber|CPO)\s*:?\s*\n?\s*([A-Za-zÄÖÜäöüß0-9][^\n]{1,50})/i);
     v.betreiber = (op && op[1].trim()) || treffer || (opt.bild ? '' : t.split('\n').map(z => z.trim()).find(z => /[A-Za-zÄÖÜ]{3}/.test(z) && !/rechnung|seite|datum/i.test(z)) || '').split(',')[0].slice(0, 60);
+    v.betreiber = v.betreiber.split(/\s+(?:von|by)\s+/i)[0].trim();   // „TankE GmbH von chargecloud GmbH“ → „TankE GmbH“
     if (v.betreiber.includes(':') && /\d{1,2}:\d{2}/.test(v.betreiber)) v.betreiber = '';   // Statusleiste („13:26 …“)
     return v;
   }
@@ -185,7 +197,11 @@
     if (!saeule) return;
     const ids = (saeule.evse || []).filter(Boolean);
     v.saeule = saeule;
-    if (saeule.betreiber) { if (v.betreiber && roh(v.betreiber) !== roh(saeule.betreiber)) v.betreiber_text = v.betreiber; v.betreiber = saeule.betreiber; }
+    // Betreiber laut Säule; nennt die App einen anderen (z. B. „TankE GmbH von chargecloud“), gelten beide
+    if (saeule.betreiber) {
+      const app = (v.betreiber || '').split(/\s+(?:von|by)\s+/i)[0].trim();
+      v.betreiber = app && !roh(app).includes(roh(saeule.betreiber)) && !roh(saeule.betreiber).includes(roh(app)) ? `${saeule.betreiber}, ${app}` : saeule.betreiber;
+    }
     if (!ids.length) return;
     if (v.evse) { v.passt = ids.some(i => roh(i) === roh(v.evse) || roh(i).startsWith(roh(v.evse)) || roh(v.evse).startsWith(roh(i))); return; }
     if (v.evse_teil) {
@@ -253,7 +269,7 @@
     const hinweis = bild ? (v.app ? `Erkannt: <b>${esc(v.app)}</b> – Werte kurz prüfen, dann speichern oder teilen.` : v.karte ? 'Ladekarte wie beim letzten Mal vorgewählt – bitte kurz prüfen.' : 'Bitte noch wählen, <b>aus welcher App</b> der Preis stammt.')
       : v.sicher ? 'Preis passt zum Rechnungsbetrag.' : '⚠ Nicht alles sicher erkannt – bitte die Werte mit dem Beleg vergleichen.';
     const sh = T.ui.sheet(`<h3>🧾 Ausgelesen – bitte prüfen</h3>
-      <p class="unter">${hinweis}${v.kwh ? ` Geladen: ${k(v.kwh)} kWh` : ''}${v.betrag ? ` · Betrag ${k(v.betrag.toFixed(2))} €` : ''}${v.saeule ? `<br>Säule: <b>${esc(v.saeule.name || v.saeule.betreiber || '')}</b>${v.saeule.adr ? ', ' + esc(v.saeule.adr) : ''}${v.passt === true ? ' · ✓ Ladepunkt passt' : v.passt === false ? ` · ⚠ Ladepunkt „${esc(v.evse_teil || v.evse)}“ gehört nicht zu dieser Säule – bitte prüfen` : ''}${v.betreiber_text ? ` · im Beleg steht „${esc(v.betreiber_text)}“` : ''}` : ''}${v.blockier ? `<br>Blockiergebühr erkannt: ${k(v.blockier.min.toFixed(2))} €/Min. ab ${v.blockier.ab} Min. (wird nicht mitgemeldet)` : ''}</p>
+      <p class="unter">${hinweis}${v.kwh ? ` Geladen: ${k(v.kwh)} kWh` : ''}${v.betrag ? ` · Betrag ${k(v.betrag.toFixed(2))} €` : ''}${v.saeule ? `<br>Säule: <b>${esc(v.saeule.name || v.saeule.betreiber || '')}</b>${v.saeule.adr ? ', ' + esc(v.saeule.adr) : ''}${v.passt === true ? ' · ✓ Ladepunkt passt' : v.passt === false ? ` · ⚠ Ladepunkt „${esc(v.evse_teil || v.evse)}“ gehört nicht zu dieser Säule – bitte prüfen` : ''}` : ''}${v.blockier ? `<br>Blockiergebühr erkannt: ${k(v.blockier.min.toFixed(2))} €/Min. ab ${v.blockier.ab} Min. (wird nicht mitgemeldet)` : ''}</p>
       <label class="feld"><span>${bild ? 'Preis gilt für (Ladekarte / App)' : 'Bezahlt mit'}</span><select class="eingabe" id="bl-karte">${bild ? `<option value=""${v.karte ? '' : ' selected'}>– bitte wählen –</option>` : ''}${karten.map(n => `<option${n === v.karte ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       <label class="feld"><span>Betreiber der Säule</span><input class="eingabe" id="bl-betr" value="${esc(v.betreiber)}"></label>
       <label class="feld"><span>Ladepunkt-Nummer (EVSE-ID)${bild && !v.evse ? ' – optional, im Screenshot oft gekürzt' : ''}</span><input class="eingabe" id="bl-evse" value="${esc(v.evse)}" placeholder="z. B. DE*AEG*E00041*001"></label>

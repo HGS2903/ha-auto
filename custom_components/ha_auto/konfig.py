@@ -231,11 +231,20 @@ def community_setzen(preise: list[dict]) -> None:
 ALT_TAGE = 92
 
 
+def _kurzname(w: str) -> str:
+    """„TankE GmbH von chargecloud GmbH“ → „tanke“, „Chargeforce GmbH & CO. KG“ → „chargeforce“, „Mark-E Aktiengesellschaft“ → „mark-e“."""
+    import re
+    w = re.split(r"\s+(?:von|by|powered by|betrieben von)\s+", w.strip().lower())[0]
+    w = re.sub(r"\b(gmbh\s*&\s*co\.?\s*kg|gmbh|mbh|ag|aktiengesellschaft|kg|se|e\.?\s?v\.?|ug|ohg|co\.?|b\.?v\.?|ltd\.?|inc\.?|&)(?=\s|$|\.)", " ", w)
+    w = re.sub(r"\s+", " ", w).strip(" .&")
+    return w if len(w) >= 3 else w
+
+
 def betreiber_stichworte(text: str) -> list[str]:
     """„Mark-E, Enervie“ → ['mark-e', 'mark e', 'enervie'] (Bindestrich und Leerzeichen gleichwertig)."""
     aus = []
     for w in str(text or "").lower().split(","):
-        w = w.strip()
+        w = _kurzname(w)
         for v in (w, w.replace("-", " "), w.replace(" ", "-")):
             if v and v not in aus:
                 aus.append(v)
