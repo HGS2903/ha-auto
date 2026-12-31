@@ -176,14 +176,7 @@ class Ladewaechter:
         st = self.hass.states
         akku = self.akku_jetzt()
         a = (st.get("sensor.ha_auto_ladevorgaenge").attributes if st.get("sensor.ha_auto_ladevorgaenge") else {}) or {}
-        temp = None
-        for e in (konfig.e("aussentemperatur"), konfig.e("wetter")):
-            z = st.get(e)
-            try:
-                temp = float(z.state if e.startswith("sensor") else z.attributes.get("temperature"))
-                break
-            except (AttributeError, TypeError, ValueError):
-                continue
+        temp = konfig.temperatur(self.hass)
         faktor = None
         if temp is not None:
             for k, v in (a.get("kwh_pro_prozent_nach_temperatur") or {}).items():

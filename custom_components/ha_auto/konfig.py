@@ -240,6 +240,24 @@ def _kurzname(w: str) -> str:
     return w if len(w) >= 3 else w
 
 
+TEMP_SENSOR = "sensor.ha_auto_temperatur_am_auto"
+
+
+def temperatur(hass) -> float | None:
+    """Außentemperatur am Auto: der geprüfte HA-Auto-Sensor (Auto-Wert, sonst Wetterdienst), sonst die Rollen."""
+    for eid in (TEMP_SENSOR, e("aussentemperatur"), e("wetter")):
+        st = hass.states.get(eid or "")
+        if not st:
+            continue
+        try:
+            v = float(st.state if st.domain == "sensor" else st.attributes.get("temperature"))
+        except (TypeError, ValueError):
+            continue
+        if -40 <= v <= 55:
+            return v
+    return None
+
+
 def betreiber_stichworte(text: str) -> list[str]:
     """„Mark-E, Enervie“ → ['mark-e', 'mark e', 'enervie'] (Bindestrich und Leerzeichen gleichwertig)."""
     aus = []
