@@ -212,57 +212,98 @@
       if (/Ausgelesen\s*[–-]\s*bitte pr(?:ü|u)fen|Mit anderen HA-Auto-Nutzern/i.test(text)) {
         T.ui.zu(); T.ui.toast('Das ist ein Screenshot von HA Auto selbst – bitte den Screenshot aus der Lade-App wählen'); return;
       }
-      const v = auswerten(text, bekannte, { bild: datei.type.startsWith('image/') }); abgleichen(v, saeule);
+      const v = auswerten(text, bekannte, { bild: datei.type.startsWith('image/') }); v.text = text; abgleichen(v, saeule);
       zeigen(v, tarife, datei.type.startsWith('image/') ? 'screenshot' : 'rechnung', nachSpeichern);
     };
     eingabe.click();
   }
 
+  /* Aus welcher Lade-App stammt der Screenshot? (typische Wörter der Apps) */
+  const APPS = [
+    { app: 'Shell-App', karte: /shell/i, text: /Transaktionsgeb|Ladeger(?:ä|a)t-?ID|Services vor Ort|Shell Recharge/i },
+    { app: 'Vattenfall-App', karte: /vattenfall|incharge/i, text: /Lader-?ID|Siehe Preisdetails|Anschluss ist verf|InCharge/i },
+    { app: 'EnBW-App', karte: /enbw/i, text: /Jetzt laden|Öffnungszeiten laut Betreiber|In der Umgebung|mobility\+/i },
+    { app: 'Maingau-App', karte: /maingau/i, text: /maingau|EinfachStromLaden/i },
+    { app: 'ADAC-App', karte: /adac/i, text: /ADAC e-?Charge/i },
+    { app: 'Aral-App', karte: /aral/i, text: /aral pulse/i },
+    { app: 'EWE-Go-App', karte: /ewe/i, text: /EWE Go/i },
+    { app: 'Elli-App', karte: /elli/i, text: /\bElli\b/i },
+  ];
+  function appErkennen(text, tarife) {
+    for (const a of APPS) {
+      if (!a.text.test(text)) continue;
+      const passend = (tarife.tarife || []).filter(t => a.karte.test(t.name));
+      const k = passend.find(t => t.meine) || passend[0];
+      if (k) return { app: a.app, karte: k.name };
+    }
+    return null;
+  }
+  const merken = { lesen() { try { return localStorage.getItem('ha_auto_letzte_karte') || ''; } catch (e) { return ''; } },
+    schreiben(k) { try { localStorage.setItem('ha_auto_letzte_karte', k); } catch (e) { /* egal */ } } };
+
   function zeigen(v, tarife, quelle, nachSpeichern) {
     const karten = [ADHOC].concat((tarife.tarife || []).map(t => t.name));
     const bild = quelle === 'screenshot';
-    if (bild) { v.karte = ''; if (!v.datum) v.datum = new Date().toISOString().slice(0, 10); }
-    const hinweis = bild ? 'Aus dem Screenshot gelesen – bitte prüfen und <b>die Ladekarte bzw. App wählen</b>, deren Preis das ist.'
+    if (bild) {
+      const erkannt = appErkennen(v.text || '', tarife);
+      v.karte = erkannt ? erkannt.karte : (karten.includes(merken.lesen()) ? merken.lesen() : '');
+      v.app = erkannt && erkannt.app;
+      if (!v.datum) v.datum = new Date().toISOString().slice(0, 10);
+    }
+    const hinweis = bild ? (v.app ? `Erkannt: <b>${esc(v.app)}</b> – Werte kurz prüfen, dann speichern oder teilen.` : v.karte ? 'Ladekarte wie beim letzten Mal vorgewählt – bitte kurz prüfen.' : 'Bitte noch wählen, <b>aus welcher App</b> der Preis stammt.')
       : v.sicher ? 'Preis passt zum Rechnungsbetrag.' : '⚠ Nicht alles sicher erkannt – bitte die Werte mit dem Beleg vergleichen.';
     const sh = T.ui.sheet(`<h3>🧾 Ausgelesen – bitte prüfen</h3>
       <p class="unter">${hinweis}${v.kwh ? ` Geladen: ${k(v.kwh)} kWh` : ''}${v.betrag ? ` · Betrag ${k(v.betrag.toFixed(2))} €` : ''}${v.saeule ? `<br>Säule: <b>${esc(v.saeule.name || v.saeule.betreiber || '')}</b>${v.saeule.adr ? ', ' + esc(v.saeule.adr) : ''}${v.passt === true ? ' · ✓ Ladepunkt passt' : v.passt === false ? ` · ⚠ Ladepunkt „${esc(v.evse_teil || v.evse)}“ gehört nicht zu dieser Säule – bitte prüfen` : ''}${v.betreiber_text ? ` · im Beleg steht „${esc(v.betreiber_text)}“` : ''}` : ''}${v.blockier ? `<br>Blockiergebühr erkannt: ${k(v.blockier.min.toFixed(2))} €/Min. ab ${v.blockier.ab} Min. (wird nicht mitgemeldet)` : ''}</p>
-      <label class="feld"><span>${bild ? 'Preis gilt für (Ladekarte / App)' : 'Bezahlt mit'}</span><select class="eingabe" id="bl-karte">${bild ? '<option value="" selected>– bitte wählen –</option>' : ''}${karten.map(n => `<option${n === v.karte ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <label class="feld"><span>${bild ? 'Preis gilt für (Ladekarte / App)' : 'Bezahlt mit'}</span><select class="eingabe" id="bl-karte">${bild ? `<option value=""${v.karte ? '' : ' selected'}>– bitte wählen –</option>` : ''}${karten.map(n => `<option${n === v.karte ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       <label class="feld"><span>Betreiber der Säule</span><input class="eingabe" id="bl-betr" value="${esc(v.betreiber)}"></label>
       <label class="feld"><span>Ladepunkt-Nummer (EVSE-ID)${bild && !v.evse ? ' – optional, im Screenshot oft gekürzt' : ''}</span><input class="eingabe" id="bl-evse" value="${esc(v.evse)}" placeholder="z. B. DE*AEG*E00041*001"></label>
       <div class="e-zwei" style="display:flex;gap:8px"><label class="feld" style="flex:1"><span>€/kWh (brutto)</span><input class="eingabe" inputmode="decimal" id="bl-preis" value="${k(v.preis)}"></label>
       <label class="feld" style="flex:1"><span>Startgebühr €</span><input class="eingabe" inputmode="decimal" id="bl-start" value="${k(v.start || '')}" placeholder="0"></label></div>
       <label class="feld"><span>Datum</span><input class="eingabe" type="date" id="bl-datum" value="${esc(v.datum)}"></label>
-      <button class="btn primaer" id="bl-teilen" style="width:100%;margin-top:8px">🌍 Mit anderen HA-Auto-Nutzern teilen</button>
+      <button class="btn primaer" id="bl-teilen" style="width:100%;margin-top:8px">💾🌍 Speichern und mit anderen teilen</button>
       <button class="btn glasknopf" id="bl-mir" style="width:100%;margin-top:8px">Nur für mich speichern</button>
       <p class="unter">Geteilt werden nur diese Angaben, nicht der Beleg. Übernommen wird ein Preis, sobald ein zweiter Nutzer denselben meldet.</p>`);
     const wert = () => {
       const z = id => { const x = parseFloat(String(sh.querySelector(id).value).replace(',', '.')); return isNaN(x) ? null : x; };
       const p = { karte: sh.querySelector('#bl-karte').value, betreiber: sh.querySelector('#bl-betr').value.trim(), evse: sh.querySelector('#bl-evse').value.trim().toUpperCase(),
         preis: z('#bl-preis'), start: z('#bl-start') || 0, datum: sh.querySelector('#bl-datum').value, land: (sh.querySelector('#bl-evse').value.slice(0, 2).toUpperCase().match(/^[A-Z]{2}$/) || ['DE'])[0] };
+      if (p.karte) merken.schreiben(p.karte);
       if (!p.karte) { T.ui.toast('Bitte wählen, für welche Ladekarte bzw. App der Preis gilt'); return null; }
       if (!p.preis || p.preis < 0.2 || p.preis > 1.5) { T.ui.toast('Bitte einen Preis zwischen 0,20 und 1,50 €/kWh eintragen'); return null; }
       if (!p.betreiber && !p.evse) { T.ui.toast('Bitte Betreiber oder Ladepunkt-Nummer angeben'); return null; }
       return p;
     };
+    /* für mich speichern (Kartenpreise); gibt true zurück, wenn gespeichert */
+    async function mir(p) {
+      if (p.karte === ADHOC) return false;
+      const einst = await T.ha.api('/api/ha_auto/einstellungen');
+      if (!einst.admin) return false;
+      const liste = (einst.optionen.eigene_preise || []).filter(x => !(x.karte === p.karte && String(x.betreiber).toLowerCase() === p.betreiber.toLowerCase()));
+      liste.push({ karte: p.karte, betreiber: p.betreiber, preis: p.preis, start: p.start });
+      await T.ha.api('/api/ha_auto/einstellungen', { method: 'POST', body: JSON.stringify({ optionen: { eigene_preise: liste } }) });
+      return true;
+    }
     sh.querySelector('#bl-teilen').onclick = async () => {
       const p = wert(); if (!p) return;
-      try { const r = await melden([p], quelle); T.ui.zu(); T.ui.toast(r.github ? 'GitHub-Formular geöffnet' : 'Danke, gemeldet!'); }
-      catch (e) { T.ui.toast('Nicht gemeldet: ' + e.message); }
+      let gespeichert = false;
+      try { gespeichert = p.betreiber ? await mir(p) : false; } catch (e) { /* teilen geht trotzdem */ }
+      try {
+        const r = await melden([p], quelle); T.ui.zu();
+        T.ui.toast((gespeichert ? 'Gespeichert und ' : '') + (r.github ? 'GitHub-Formular geöffnet' : (gespeichert ? 'geteilt – danke!' : 'Danke, gemeldet!')));
+      } catch (e) { T.ui.zu(); T.ui.toast((gespeichert ? 'Gespeichert, aber nicht geteilt: ' : 'Nicht gemeldet: ') + e.message); }
+      if (gespeichert && nachSpeichern) nachSpeichern();
     };
     sh.querySelector('#bl-mir').onclick = async () => {
       const p = wert(); if (!p) return;
-      if (p.karte === ADHOC) { T.ui.toast('Ad-hoc-Preise kann HA Auto (noch) nicht einzeln speichern – bitte teilen oder als Kartenpreis wählen'); return; }
+      if (p.karte === ADHOC) { T.ui.toast('Ad-hoc-Preise lassen sich nur teilen'); return; }
+      if (!p.betreiber) { T.ui.toast('Bitte den Betreiber der Säule eintragen'); return; }
       try {
-        const einst = await T.ha.api('/api/ha_auto/einstellungen');
-        if (!einst.admin) { T.ui.toast('Nur Administratoren können Preise speichern'); return; }
-        const liste = (einst.optionen.eigene_preise || []).filter(x => !(x.karte === p.karte && String(x.betreiber).toLowerCase() === p.betreiber.toLowerCase()));
-        liste.push({ karte: p.karte, betreiber: p.betreiber, preis: p.preis, start: p.start });
-        await T.ha.api('/api/ha_auto/einstellungen', { method: 'POST', body: JSON.stringify({ optionen: { eigene_preise: liste } }) });
+        if (!(await mir(p))) { T.ui.toast('Nur Administratoren können Preise speichern'); return; }
         T.ui.zu(); T.ui.toast('Preis gespeichert'); if (nachSpeichern) nachSpeichern();
       } catch (e) { T.ui.toast('Nicht gespeichert: ' + e.message); }
     };
   }
 
-  T.beleg = { lesen, auswerten, abgleichen, melden, oeffnen, githubLink, ADHOC, get mitWorker() { return !!MELDESTELLE; } };
+  T.beleg = { lesen, auswerten, abgleichen, appErkennen, melden, oeffnen, githubLink, ADHOC, get mitWorker() { return !!MELDESTELLE; } };
   if (typeof module !== 'undefined') module.exports = T.beleg;
 })(typeof window !== 'undefined' ? (window.T = window.T || {}) : {});

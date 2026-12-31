@@ -25,7 +25,7 @@
      ],
      "preis": 0.69,
      "start": 0,
-     "quelle": "EnBW-App 24.12.2026, Mark-E-Säule Meinerzhagen",
+     "quelle": "EnBW-App 31.12.2026 (bestätigt), Ladenetz/Mark-E-Säule Volmestraße Meinerzhagen",
      "zusatz": "Blockiergebühr 0,10 €/min erst ab 4 Std. (max. 12 €)"
     }
    ]
@@ -57,7 +57,7 @@
      "preis": 0.59,
      "start": 1.19,
      "zusatz": "an Mark-E-Säulen + 1,19 € Transaktionsgebühr (eingerechnet), Blockiergebühr 0,06 €/min",
-     "quelle": "Shell-App 24.12.2026"
+     "quelle": "Shell-App 31.12.2026 (bestätigt), Ladenetz/Mark-E-Säule"
     }
    ],
    "netzpreise": [
@@ -70,7 +70,7 @@
      ],
      "preis": 0.59,
      "start": 1.19,
-     "quelle": "Shell-App 24.12.2026, Mark-E-Säule Meinerzhagen",
+     "quelle": "Shell-App 31.12.2026 (bestätigt), Ladenetz/Mark-E-Säule",
      "zusatz": "+ 1,19 € Transaktionsgebühr (eingerechnet), Blockiergebühr 0,06 €/min"
     }
    ]
@@ -101,6 +101,15 @@
      "start": 0,
      "zusatz": "Preis an Mark-E-Säulen laut deiner Quittung",
      "quelle": "Quittung 19.12.2026"
+    },
+    {
+     "netz": [
+      "enbw"
+     ],
+     "preis": 0.69,
+     "start": 0.5,
+     "quelle": "Vattenfall-App 31.12.2026, EnBW-Säule Meinerzhagen",
+     "zusatz": "an EnBW-Säulen + 0,50 € je Ladevorgang (eingerechnet), Blockiergebühr 0,10 €/min ab 4 Std. (max. 24 €)"
     }
    ],
    "netzpreise": [
@@ -114,6 +123,15 @@
      "preis": 0.55,
      "start": 0,
      "quelle": "eigene Quittung 19.12.2026, Mark-E-Säule"
+    },
+    {
+     "netz": [
+      "enbw"
+     ],
+     "preis": 0.69,
+     "start": 0.5,
+     "quelle": "Vattenfall-App 31.12.2026, EnBW-Säule Meinerzhagen",
+     "zusatz": "+ 0,50 € je Ladevorgang (eingerechnet), Blockiergebühr 0,10 €/min ab 4 Std. (max. 24 €)"
     }
    ]
   },
