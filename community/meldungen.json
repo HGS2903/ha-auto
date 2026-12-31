@@ -46,5 +46,17 @@
   "land": "DE",
   "evse_code": "",
   "datum": "2026-12-31"
+ },
+ {
+  "nr": 5,
+  "wer": "w97d2cc30a0bd",
+  "zeit": "2026-12-31T12:56:13Z",
+  "karte": "EnBW mobility+ S",
+  "betreiber": "TankE GmbH",
+  "preis": 0.64,
+  "start": 0,
+  "land": "DE",
+  "evse_code": "",
+  "datum": "2026-12-31"
  }
 ]
