@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Trag ein, was dir die **App deines Ladekarten-Anbieters** an einer Säule anzeigt (Preis für AC-Laden).
+        Trag ein, was dir die **App deines Ladekarten-Anbieters** an einer Säule anzeigt (Preis für AC-Laden) – oder bei „Ad-hoc“ den Preis laut Rechnung bei Zahlung direkt an der Säule.
         Die Meldung wird automatisch geprüft. Übernommen wird ein Preis, sobald **zwei verschiedene Nutzer** denselben Wert gemeldet haben.
         Bitte keine persönlichen Daten eintragen.
   - type: dropdown
@@ -14,6 +14,7 @@ body:
     attributes:
       label: Ladekarte
       options:
+        - "Ad-hoc (Zahlung direkt an der Säule)"
         - "EnBW mobility+ S"
         - "Shell Recharge Basic"
         - "Vattenfall InCharge"
@@ -35,6 +36,11 @@ body:
     validations:
       required: true
   - type: input
+    id: evse
+    attributes:
+      label: Ladepunkt-Nummer (EVSE-ID)
+      description: Steht an der Säule, in der App oder auf der Rechnung, z. B. DE*AEG*E00041*001 (optional)
+  - type: input
     id: preis
     attributes:
       label: Preis in €/kWh
@@ -51,6 +57,11 @@ body:
     attributes:
       label: Land
       placeholder: DE
+  - type: input
+    id: datum
+    attributes:
+      label: Datum
+      description: Wann hast du den Preis gesehen bzw. geladen? (JJJJ-MM-TT, optional)
   - type: textarea
     id: hinweis
     attributes:
