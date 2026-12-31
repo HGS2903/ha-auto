@@ -362,3 +362,7 @@ table.tab { border-collapse: separate; border-spacing: 0; width: max-content; mi
 .e-zeile.e-an { background: rgba(27, 188, 241, .14); }
 .e-zeile small { display: block; color: var(--text2); font-size: 13px; }
 .e-haken { font-size: 20px; line-height: 1; color: #1bbcf1; }
+
+/* Hinweis unter jeder aufklappbaren Zeile */
+.e-unter > summary::after { content: "antippen zum Auswählen ▾"; display: block; margin-top: 4px; color: #1592bb; font-size: 13px; font-weight: 600; }
+.e-unter[open] > summary::after { content: "antippen zum Schließen ▴"; }

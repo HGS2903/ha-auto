@@ -110,10 +110,10 @@
       }
       if (titel === 'Handy-Schnittstelle') g += `<p class="e-hinweis">Benachrichtigungen gehen an ${esc(d.benachrichtigung || '–')} (aus dem Handy ermittelt).</p>`;
       const id = 'fz.' + titel, werte = rollen.map(kurzwert).filter(Boolean).join(' · ');
-      h += `<details class="e-karte e-unter e-gruppe"${offen.has(id) ? ' open' : ''} data-unter="${id}"><summary><b>${icon} ${titel}</b><small>${esc(werte) || esc(erkl)} ▾</small></summary>${g}</details>`;
+      h += `<details class="e-karte e-unter e-gruppe"${offen.has(id) ? ' open' : ''} data-unter="${id}"><summary><b>${icon} ${titel}</b><small>${esc(werte) || esc(erkl)}</small></summary>${g}</details>`;
     }
     const rest = Object.keys(d.rollen).filter(k => !genutzt.has(k));
-    if (rest.length) { h += `<details class="e-karte e-unter e-gruppe"${offen.has('fz.weitere') ? ' open' : ''} data-unter="fz.weitere"><summary><b>⋯ Weitere</b><small>▾</small></summary>${rest.map(k => feld(d.rollen[k], auswahl(k, DOMAIN[k] || 'sensor', '– nicht vorhanden –'), aktuell(k))).join('')}</details>`; }
+    if (rest.length) { h += `<details class="e-karte e-unter e-gruppe"${offen.has('fz.weitere') ? ' open' : ''} data-unter="fz.weitere"><summary><b>⋯ Weitere</b></summary>${rest.map(k => feld(d.rollen[k], auswahl(k, DOMAIN[k] || 'sensor', '– nicht vorhanden –'), aktuell(k))).join('')}</details>`; }
     return bereich('fahrzeug', '🚗', 'Fahrzeug & Entitäten', auto ? `${esc(auto.geraet)} · Akku, Standort, Handy` : 'Akku, Standort, Handy', h);
   }
 
@@ -121,7 +121,7 @@
     const o = d.optionen, wahl = Array.isArray(o.tarife) ? o.tarife : d.karten.map(k => k.name);
     let h = '<p class="e-erkl">Tippe die Ladekarten an, die du hast. Karte, Android Auto und Ladewächter rechnen dann mit deinen Karten und vergleichen mit dem Ad-hoc-Preis der Säule.</p>';
     const gewaehlt = d.karten.filter(k => wahl.includes(k.name)).map(k => k.name);
-    h += `<details class="e-karte e-unter e-auswahl"${offen.has('karten') ? ' open' : ''} data-unter="karten"><summary><b>Meine Ladekarten: ${gewaehlt.length ? esc(gewaehlt.join(', ')) : 'keine gewählt'}</b><small>antippen zum Auswählen ▾</small></summary>
+    h += `<details class="e-karte e-unter e-auswahl"${offen.has('karten') ? ' open' : ''} data-unter="karten"><summary><b>Meine Ladekarten: ${gewaehlt.length ? esc(gewaehlt.join(', ')) : 'keine gewählt'}</b></summary>
       <div class="e-liste">${d.karten.map(k => `<button class="e-zeile${wahl.includes(k.name) ? ' e-an' : ''}" data-karte="${esc(k.name)}" title="${esc(k.zusatz)}"><span class="e-haken">${wahl.includes(k.name) ? '☑' : '☐'}</span><span>${esc(k.name)}<small>${k.eigen != null ? String(k.eigen).replace('.', ',') + ' €/kWh' : ''}${k.grund ? ' · ' + String(k.grund).replace('.', ',') + ' €/Monat' : ' · ohne Grundgebühr'}</small></span></button>`).join('')}</div></details>`;
     h += feld('Strompreis zu Hause (€/kWh)', zahl('strompreis', '0.0001'));
     h += '<h4 class="e-h4">Eigene Tarife</h4>';
@@ -136,7 +136,7 @@
     h += '<button class="btn glasknopf klein" data-neu="eigene_tarife">＋ Eigenen Tarif eintragen</button>';
     const ep = o.eigene_preise || [];
     const eur = x => (x === '' || x == null ? '–' : Number(x).toFixed(2).replace('.', ',')) + ' €';
-    h += `<details class="e-karte e-unter e-auswahl"${offen.has('eigene_preise') ? ' open' : ''} data-unter="eigene_preise"><summary><b>Eigene Kartenpreise je Betreiber: ${ep.length ? ep.length + ' eingetragen' : 'noch keine'}</b><small>${ep.length ? esc(ep.slice(0, 3).map(p => `${p.karte} bei ${p.betreiber || '?'}`).join(' · ')) + (ep.length > 3 ? ' …' : '') + ' ▾' : 'antippen zum Eintragen ▾'}</small></summary>`;
+    h += `<details class="e-karte e-unter e-auswahl"${offen.has('eigene_preise') ? ' open' : ''} data-unter="eigene_preise"><summary><b>Eigene Kartenpreise je Betreiber: ${ep.length ? ep.length + ' eingetragen' : 'noch keine'}</b><small>${ep.length ? esc(ep.slice(0, 3).map(p => `${p.karte} bei ${p.betreiber || '?'}`).join(' · ')) + (ep.length > 3 ? ' …' : '') : 'noch keine Preise eingetragen'}</small></summary>`;
     h += '<p class="e-erkl">Was dir die App deines Anbieters an einer Säule zeigt, z. B. Vattenfall an Mark-E-Säulen. Gilt für alle Säulen dieses Betreibers und geht allen anderen Angaben vor. Schneller geht es im Säulen-Fenster der Karte („✏️ Kartenpreise eintragen“).</p>';
     const kartenNamen = d.karten.map(k => k.name).concat((o.eigene_tarife || []).map(t => t.name));
     ep.forEach((p, i) => {
