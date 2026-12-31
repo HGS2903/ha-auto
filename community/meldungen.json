@@ -58,5 +58,17 @@
   "land": "DE",
   "evse_code": "",
   "datum": "2026-12-31"
+ },
+ {
+  "nr": 6,
+  "wer": "w97d2cc30a0bd",
+  "zeit": "2026-12-31T12:57:28Z",
+  "karte": "Shell Recharge Basic",
+  "betreiber": "TankE GmbH",
+  "preis": 0.64,
+  "start": 0,
+  "land": "DE",
+  "evse_code": "DE*TNK",
+  "datum": "2026-12-31"
  }
 ]
