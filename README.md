@@ -28,10 +28,17 @@ Fahrtenbuch, Laden und Reichweite für dein E-Auto, speziell bei geringer Reichw
   Einkäufen), entsteht keine Fahrt. Bereits eingetragene Scheinfahrten (0 km, kaum GPS-Strecke, Handy blieb am Auto)
   entfernt die Prüfung; die Adresse, an der das Auto dabei stand, korrigiert das Ziel der Fahrt davor. Das Ziel einer Fahrt
   wird beim Trennen von Android Auto gemerkt, nicht erst 3 Minuten später, wenn man schon zu Fuß unterwegs ist.
+  Außerdem prüft sie den Akkustand je Fahrt: Ohne Laden dazwischen kann der Akku zu Beginn einer Fahrt nicht höher sein als am
+  Ende der Fahrt davor (Ausnahme: Temperaturanstieg um mindestens 10 °C). Springt die Auto-Cloud im Stand nach oben
+  (z. B. 89 % → 100 % ohne Stecker), wird der Akku-Beginn berichtigt und der Verbrauch neu gerechnet.
 - **Mail-Versand:** Fahrtenbücher als CSV oder Excel (.xlsx) per Mail – nach jeder Fahrt, täglich, wöchentlich, monatlich oder jährlich.
 - **Web-App** unter `https://<dein-ha>/ha_auto/`: Fahrten (mit Filter und Export), Laden, Verbrauch, Reichweite mit Ladesäulen-Karte,
-  Routenplanung mit Ladestopps, Fahrzeugdaten und eine Einstellungsseite. Bei den Ladesäulen wird der jeweils güstigste Tarif oben angezeigt und nach unten hin teurer. Beim Adhoc-Laden berechnet die Integration automatisch den umgerechneten Preis pro KwH auf die voraussichtliche Ladekapazität am Ankunftsort/Ladesäule (Anschlussgebühren werden umgelegt).
-- **Ladetarife:** Liste gängiger Ladekarten (Stand siehe `tarife.json`), eigene Tarife ergänzbar, Strompreis zu Hause einstellbar.
+  Routenplanung mit Ladestopps, Fahrzeugdaten und eine Einstellungsseite. Bei den Ladesäulen wird der jeweils günstigste Tarif oben angezeigt und nach unten hin teurer. Beim Adhoc-Laden berechnet die Integration automatisch den umgerechneten Preis pro KwH auf die voraussichtliche Ladekapazität am Ankunftsort/Ladesäule (Anschlussgebühren werden umgelegt).
+- **Ladetarife:** Liste gängiger Ladekarten (Stand siehe `tarife.json`) zum Ankreuzen, eigene Tarife ergänzbar, Strompreis zu Hause einstellbar.
+- **Temperatur am Auto:** Der Sensor `sensor.ha_auto_temperatur_am_auto` liefert die Außentemperatur am Standort des Autos.
+  Meldet das Auto selbst eine plausible Außentemperatur, gilt diese; fehlt sie oder weicht sie um mehr als 8 °C ab, gilt der
+  Wetterdienst [Open-Meteo](https://open-meteo.com/) am Standort des Autos (alle 30 Min. und sofort, wenn das Auto mehr als 3 km
+  weiter steht). Eine starke Abweichung wird in Home Assistant gemeldet. Reichweite, Ladewächter und Fahrtenbuch rechnen damit.
 - **Eigene Kartenpreise je Betreiber:** Was die App deines Ladekarten-Anbieters an einer Säule anzeigt (z. B. Vattenfall an
   Mark-E-Säulen), lässt sich im Säulen-Fenster der Karte (✏️ *Kartenpreise eintragen*) oder in den Einstellungen eintragen. Der Preis gilt
   für alle Säulen dieses Betreibers und geht allen anderen Angaben vor; Einträge älter als 3 Monate werden als „bitte prüfen“ markiert.
@@ -104,13 +111,24 @@ Den Ordner `custom_components/ha_auto` nach `/config/custom_components/` kopiere
 Nach dem Hinzufügen die Web-App öffnen (`/ha_auto/`), mit dem HA-Konto anmelden und im Profilmenü **⚙️ Einstellungen** wählen.
 HA Auto schlägt dort erkannte Autos und Handys vor. Einzustellen sind:
 
-1. **Fahrzeug & Handy** – die Entitäten des Autos und des Handys.
-2. **Ladetarife & Strompreise** – deine Ladekarten und der Strompreis zu Hause.
-3. **Fahrtarten** – Name, optional ein eigener Schalter, Zonenpaar und Zeitfenster für die automatische Zuordnung.
-4. **Fahrer & Handys** – mehrere Fahrer möglich; jedes Handy kann einer Fahrtart fest zugeordnet werden.
-5. **Mail-Versand** – welche Fahrtenbücher in welchem Intervall und Format an welches Mail-Konto gehen.
+1. **🚗 Fahrzeug & Entitäten** – die Entitäten deines Autos und deines Handys, aufgeteilt in aufklappbare Gruppen:
+   - **Fahrzeugdaten** – Kilometerstand, Außentemperatur am Auto, Wetter/Temperatur als Ersatz
+   - **Standort** – Standort des Autos, Fahrstrecken speichern
+   - **Batterie & Laden** – Akkustand, Reichweite, Batterietemperatur, lädt gerade, Stecker, verbleibende Ladezeit,
+     nutzbare kWh je Akku-Prozent und die Steckertypen deines Autos
+   - **Handy-Schnittstelle** – Haupt-Handy (Standort) und Android Auto verbunden; Benachrichtigungen gehen an dieses Handy
 
-Dieselben Punkte gibt es auch unter **Geräte & Dienste → HA Auto → Konfigurieren**.
+   Zugeklappt zeigt jede Gruppe die wichtigsten aktuellen Werte (z. B. „100 % · 109 km · nicht eingesteckt“), unter jeder
+   Auswahl steht der aktuelle Wert der Entität („aktuell: 59871 km · seit 15:46“). So siehst du sofort, ob die Zuordnung stimmt.
+2. **⚡ Ladetarife & Strompreise** – **Meine Ladekarten** (aufklappbare Liste zum Ankreuzen), Strompreis zu Hause,
+   eigene Tarife und **Eigene Kartenpreise je Betreiber** (aufklappbar, jeder Preis einzeln bearbeitbar), dazu
+   🧾 *Rechnung oder Screenshot einlesen* und der Schalter für Community-Preise.
+3. **🧾 Fahrtarten** – Name, optional ein eigener Schalter, Zonenpaar und Zeitfenster für die automatische Zuordnung.
+4. **👤 Fahrer & Fahrtenbuch** – mehrere Fahrer möglich; jedes Handy kann einer Fahrtart fest zugeordnet werden.
+5. **✉️ Mail-Versand** – welche Fahrtenbücher in welchem Intervall und Format an welches Mail-Konto gehen.
+
+Alle aufklappbaren Zeilen tragen den Hinweis *„antippen zum Auswählen ▾“*; jede Änderung wird sofort gespeichert.
+Die Grundeinstellungen gibt es zusätzlich Schritt für Schritt unter **Geräte & Dienste → HA Auto → Konfigurieren**.
 
 **Probelauf:** Wer das Fahrtenbuch bisher mit eigenen Automationen führt, kann die Option `fahrtenbuch_schatten` einschalten.
 HA Auto schreibt dann nur nach `/media/auto_schatten/` und lässt sich mit dem Dienst `ha_auto.fahrtenbuch_vergleichen`
@@ -195,7 +213,8 @@ Helfer ein und aus, sobald sich das iPhone mit CarPlay verbindet bzw. trennt.
    **Sofort ausführen** → Aktion von **Home Assistant** „Aktion ausführen“ (*Perform action*) hinzufügen →
    `input_boolean.turn_on` mit Ziel `input_boolean.carplay_verbunden`.
 3. **Kurzbefehl „getrennt“:** genauso mit *Trennt* und `input_boolean.turn_off`.
-4. **HA Auto einstellen:** In der Web-App unter *⚙️ Einstellungen → Fahrer & Handys* das iPhone wählen bzw. ergänzen:
+4. **HA Auto einstellen:** In der Web-App unter *⚙️ Einstellungen → Fahrer & Fahrtenbuch* das iPhone wählen bzw. ergänzen
+   (und unter *Fahrzeug & Entitäten → Handy-Schnittstelle* als Haupt-Handy, wenn es das einzige ist):
    - Handy-Standort: `device_tracker.<iphone>`
    - Android Auto / CarPlay verbunden: `input_boolean.carplay_verbunden`
    - Adress-Sensor: `sensor.<iphone>_geocoded_location`
@@ -231,6 +250,7 @@ Ladesäulen, Belegung und Ad-hoc-Preise kommen **nur aus amtlichen bzw. Betreibe
 optional die [Mobilithek](https://mobilithek.info/) (AFIR-Daten der Betreiber, eigener Zugang und separate Integration nötig)
 und für die Niederlande [NDW/DOT-NL](https://opendata.ndw.nu/). Ladesäulen aus OpenStreetMap werden nur noch im Ausland
 ohne solche Daten (z. B. Belgien) angezeigt und sind dann als „Quelle: OpenStreetMap“ gekennzeichnet.
+Temperatur am Standort des Autos: [Open-Meteo](https://open-meteo.com/) (frei für nicht-kommerzielle Nutzung, ohne Schlüssel).
 Karten, Adresssuche und Routen: [OpenStreetMap](https://www.openstreetmap.org/copyright) (Nominatim, Photon, Valhalla).
 Bitte die Nutzungsbedingungen dieser Dienste beachten; HA Auto fragt sie nur bei Bedarf und zwischengespeichert ab.
 
