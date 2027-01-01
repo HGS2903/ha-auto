@@ -8,6 +8,11 @@ Läuft zwei Minuten nach jeder eingetragenen Fahrt und jede Nacht um 03:17 und p
 2. Fehlen zwischen zwei Fahrten Kilometer, sucht sie im Verlauf nach Android-Auto-Verbindungen mit Bewegung und trägt
    die fehlenden Fahrten ins Privat-Buch nach (km anteilig nach GPS-Strecke, Vermerk „bitte prüfen“).
 3. Distanz ≠ Ankunft − Abfahrt wird berichtigt; überlappende Zeiten, Ende vor Beginn, sinkende km-Stände werden gemeldet.
+4. Akkustand (fahrten_akku.csv): Ohne Laden dazwischen kann der Akku zu Beginn einer Fahrt nicht höher sein als am Ende
+   der Fahrt davor. Meldet die Auto-Cloud im Stand einen Sprung nach oben (z. B. 89 % → 100 % ohne Stecker), wird der
+   Akku-Beginn auf das Ende der Fahrt davor gesetzt, kWh und Verbrauch neu gerechnet und die Kosten neu berechnet.
+   Als Laden gilt: „lädt“ oder „Stecker“ war an, oder ladevorgaenge.csv hat dazwischen eine Ladung.
+   Läuft zusätzlich 40 Min. nach jeder Fahrt (wenn die Akku-Messung der Fahrt vorliegt).
 
 Jede Änderung: Sicherung <datei>.bak-JJJJMMTT-HHMMSS, Vermerk in der Notiz, Handy-Nachricht mit Zusammenfassung.
 """
@@ -38,6 +43,10 @@ AA_PAUSE_S = 180
 SCHEIN_GPS_KM = 0.3    # Scheinfahrt: höchstens so viel GPS-Strecke …
 SCHEIN_M = 250         # … und das Handy höchstens so weit vom Startpunkt (Einkäufe einladen, Handy im Auto ohne Fahrt)
 SCHEIN_MAX_MIN = 20    # … und höchstens so lange verbunden
+AKKU_CSV = "fahrten_akku.csv"
+LADE_CSV = "ladevorgaenge.csv"
+AKKU_TOLERANZ = 1      # % – Rundung der Auto-Cloud
+NACH_MESSUNG_S = 40 * 60
 
 
 def _norm(adr: str) -> str:
@@ -99,6 +108,7 @@ class Pruefung:
         self.gemeldet: list[str] = []
         self._abmelden: list = []
         self._timer = None
+        self._timer2 = None
 
     async def starten(self) -> None:
         self.stoppen()
@@ -112,15 +122,23 @@ class Pruefung:
         for ab in self._abmelden:
             ab()
         self._abmelden = []
-        if self._timer:
-            self._timer()
-            self._timer = None
+        for t in ("_timer", "_timer2"):
+            if getattr(self, t):
+                getattr(self, t)()
+                setattr(self, t, None)
 
     @callback
     def _nach_fahrt(self, _event: Event) -> None:
         if self._timer:
             self._timer()
         self._timer = async_call_later(self.hass, 120, self._nach_fahrt_cb)
+        if self._timer2:
+            self._timer2()
+        self._timer2 = async_call_later(self.hass, NACH_MESSUNG_S, self._nach_messung_cb)
+
+    async def _nach_messung_cb(self, _jetzt) -> None:
+        self._timer2 = None
+        await self.pruefen(tage=3)
 
     async def _nach_fahrt_cb(self, _jetzt) -> None:
         self._timer = None
@@ -397,10 +415,103 @@ class Pruefung:
                     neue.append((konfig.PRIVAT["datei"], neu))
                     korrekturen.append(f"Fahrt {neu.text()} nachgetragen ({zeile[3]} → {zeile[4]}, {zeile[8]} km, Privat)")
 
+        akku_neu = self._akku_pruefen(fahrten, korrekturen, hinweise)
         geschrieben = [] if nur_anzeigen or not (korrekturen or neue) else self._schreiben(dateien, alle, neue)
+        if akku_neu and not nur_anzeigen:
+            self._akku_schreiben(akku_neu)
+            geschrieben.append(AKKU_CSV)
+            self.hass.bus.fire("fahrtenbuch_kosten_neu_berechnen", {"grund": "Akkustand korrigiert"})
         neu_h = [h for h in hinweise if h not in self.gemeldet]
         return {"geprueft": len(fahrten), "korrekturen": korrekturen, "hinweise": hinweise, "neue_hinweise": neu_h,
                 "dateien": geschrieben, "nur_anzeigen": nur_anzeigen}
+
+    # ------------------------------------------------------------------ Akkustand
+    def _akku_lesen(self) -> tuple[list[str], dict[str, list[str]]]:
+        p = os.path.join(self._ordner(), AKKU_CSV)
+        if not os.path.isfile(p):
+            return [], {}
+        with open(p, encoding="utf-8") as d:
+            zeilen = [z for z in d.read().split("\n") if z.strip()]
+        return zeilen[:1], {z.split(";")[0]: z.split(";") for z in zeilen[1:] if ";" in z}
+
+    def _geladen(self, s: datetime, e: datetime) -> bool | None:
+        """Wurde zwischen s und e geladen? None = nicht feststellbar (Verlauf zu alt, keine Angaben)."""
+        p = os.path.join(self._ordner(), LADE_CSV)
+        if os.path.isfile(p):
+            tz = dt_util.get_default_time_zone()
+            with open(p, encoding="utf-8") as d:
+                for z in d.read().split("\n")[1:]:
+                    t = z.split(";")
+                    try:
+                        b = datetime.strptime(f"{t[0]} {t[1]}", "%d.%m.%Y %H:%M").replace(tzinfo=tz)
+                    except (ValueError, IndexError):
+                        continue
+                    if s - timedelta(minutes=5) <= b <= e:
+                        return True
+        bekannt = False
+        for rolle in ("laedt", "stecker"):
+            eid = konfig.e(rolle)
+            if not eid:
+                continue
+            try:
+                verlauf = self._verlauf(eid, s, e, False)
+            except Exception:  # noqa: BLE001
+                continue
+            if verlauf:
+                bekannt = True
+            if any(x.state == "on" for x in verlauf):
+                return True
+        return False if bekannt else None
+
+    def _akku_pruefen(self, fahrten: list[Fahrt], korrekturen: list, hinweise: list) -> dict | None:
+        kopf, zeilen = self._akku_lesen()
+        if not zeilen:
+            return None
+        geaendert = False
+        for a, b in zip(fahrten, fahrten[1:]):
+            za, zb = zeilen.get(a.text()), zeilen.get(b.text())
+            if not za or not zb:
+                continue
+            ende_a, beginn_b, ende_b = _zahl(za[2]), _zahl(zb[1]), _zahl(zb[2])
+            if None in (ende_a, beginn_b, ende_b) or beginn_b <= ende_a + AKKU_TOLERANZ:
+                continue
+            geladen = self._geladen(a.ende, b.start)
+            if geladen:
+                continue
+            if geladen is None:
+                h = f"{b.text()}: Akku-Beginn {beginn_b:.0f} % höher als das Ende der Fahrt davor ({ende_a:.0f} %) – ob geladen wurde, ist nicht mehr feststellbar"
+                if h not in hinweise:
+                    hinweise.append(h)
+                continue
+            kwh_alt = _zahl(zb[3]) if len(zb) > 3 else None
+            kwh_je_p = (kwh_alt / (beginn_b - ende_b)) if kwh_alt and beginn_b > ende_b else (konfig.zahl("kwh_je_prozent") or 0.19)
+            neu_von = ende_a
+            kwh = max(0.0, (neu_von - ende_b) * kwh_je_p)
+            dist = _zahl(b.f[8])
+            zb[1] = f"{neu_von:.0f}"
+            zb[3] = f"{kwh:.2f}".replace(".", ",")
+            if len(zb) > 4:
+                zb[4] = (f"{kwh / dist * 100:.1f}".replace(".", ",") if dist else "")
+            zeilen[b.text()] = zb
+            geaendert = True
+            kwh_txt = f"{kwh:.2f}".replace(".", ",")
+            korrekturen.append(f"{b.text()}: Akku-Beginn {beginn_b:.0f} % → {neu_von:.0f} % (Ende der Fahrt davor, "
+                               f"dazwischen keine Ladung), Verbrauch neu {kwh_txt} kWh")
+            b.f[9] = (b.f[9] + " · " if b.f[9] else "") + f"Akku-Beginn korrigiert ({beginn_b:.0f} % → {neu_von:.0f} %, ohne Laden unmöglich)"
+            b.geaendert = True
+        return {"kopf": kopf, "zeilen": zeilen} if geaendert else None
+
+    def _akku_schreiben(self, akku: dict) -> None:
+        p = os.path.join(self._ordner(), AKKU_CSV)
+        shutil.copy2(p, p + ".bak-" + dt_util.now().strftime("%Y%m%d-%H%M%S"))
+
+        def schluessel(k: str):
+            try:
+                return datetime.strptime(k, "%d.%m.%Y %H:%M")
+            except ValueError:
+                return datetime.min
+        with open(p, "w", encoding="utf-8") as d:
+            d.write("\n".join(akku["kopf"] + [";".join(v) for _, v in sorted(akku["zeilen"].items(), key=lambda kv: schluessel(kv[0]))]) + "\n")
 
     async def _melden(self, bericht: dict) -> None:
         dienst = konfig.e("benachrichtigung") or ""
