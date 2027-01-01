@@ -118,8 +118,8 @@ HA Auto schlägt dort erkannte Autos und Handys vor. Einzustellen sind:
      nutzbare kWh je Akku-Prozent und die Steckertypen deines Autos
    - **Handy-Schnittstelle** – Haupt-Handy (Standort) und Android Auto verbunden; Benachrichtigungen gehen an dieses Handy
 
-   Zugeklappt zeigt jede Gruppe die wichtigsten aktuellen Werte (z. B. „100 % · 109 km · nicht eingesteckt“), unter jeder
-   Auswahl steht der aktuelle Wert der Entität („aktuell: 59871 km · seit 15:46“). So siehst du sofort, ob die Zuordnung stimmt.
+   HA Auto erkennt die Entitäten deines Autos (z. B. aus der Renault-Integration) und deines Handys (Companion App mit
+   Android-Auto-Sensor) selbst und schlägt sie vor; mit *Vorschlag übernehmen* sind sie in einem Schritt eingetragen.
 2. **⚡ Ladetarife & Strompreise** – **Meine Ladekarten** (aufklappbare Liste zum Ankreuzen), Strompreis zu Hause,
    eigene Tarife und **Eigene Kartenpreise je Betreiber** (aufklappbar, jeder Preis einzeln bearbeitbar), dazu
    🧾 *Rechnung oder Screenshot einlesen* und der Schalter für Community-Preise.
