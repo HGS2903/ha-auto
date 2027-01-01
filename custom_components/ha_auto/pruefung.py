@@ -12,6 +12,8 @@ Läuft zwei Minuten nach jeder eingetragenen Fahrt und jede Nacht um 03:17 und p
    der Fahrt davor. Meldet die Auto-Cloud im Stand einen Sprung nach oben (z. B. 89 % → 100 % ohne Stecker), wird der
    Akku-Beginn auf das Ende der Fahrt davor gesetzt, kWh und Verbrauch neu gerechnet und die Kosten neu berechnet.
    Als Laden gilt: „lädt“ oder „Stecker“ war an, oder ladevorgaenge.csv hat dazwischen eine Ladung.
+   Ausnahme: Ist die Temperatur dazwischen um mindestens TEMP_SPRUNG °C gestiegen (warmer Akku zeigt mehr an),
+   wird nichts geändert, nur gemeldet.
    Läuft zusätzlich 40 Min. nach jeder Fahrt (wenn die Akku-Messung der Fahrt vorliegt).
 
 Jede Änderung: Sicherung <datei>.bak-JJJJMMTT-HHMMSS, Vermerk in der Notiz, Handy-Nachricht mit Zusammenfassung.
@@ -47,6 +49,7 @@ AKKU_CSV = "fahrten_akku.csv"
 LADE_CSV = "ladevorgaenge.csv"
 AKKU_TOLERANZ = 1      # % – Rundung der Auto-Cloud
 NACH_MESSUNG_S = 40 * 60
+TEMP_SPRUNG = 10       # °C – erst ab so einem Temperaturanstieg kann der angezeigte Akkustand im Stand steigen
 
 
 def _norm(adr: str) -> str:
@@ -463,6 +466,20 @@ class Pruefung:
                 return True
         return False if bekannt else None
 
+    def _temp_anstieg(self, s: datetime, e: datetime) -> float | None:
+        """Größter Temperaturanstieg zwischen s und e (gegenüber dem Wert bei s), aus dem Verlauf."""
+        for eid in (konfig.TEMP_SENSOR, konfig.e("aussentemperatur"), konfig.e("wetter")):
+            if not eid or not eid.startswith("sensor."):
+                continue
+            try:
+                werte = [_zahl(x.state) for x in self._verlauf(eid, s, e, False)]
+            except Exception:  # noqa: BLE001
+                continue
+            werte = [w for w in werte if w is not None]
+            if len(werte) >= 2:
+                return max(werte[1:]) - werte[0]
+        return None
+
     def _akku_pruefen(self, fahrten: list[Fahrt], korrekturen: list, hinweise: list) -> dict | None:
         kopf, zeilen = self._akku_lesen()
         if not zeilen:
@@ -480,6 +497,13 @@ class Pruefung:
                 continue
             if geladen is None:
                 h = f"{b.text()}: Akku-Beginn {beginn_b:.0f} % höher als das Ende der Fahrt davor ({ende_a:.0f} %) – ob geladen wurde, ist nicht mehr feststellbar"
+                if h not in hinweise:
+                    hinweise.append(h)
+                continue
+            sprung = self._temp_anstieg(a.ende, b.start)
+            if sprung is not None and sprung >= TEMP_SPRUNG:
+                h = (f"{b.text()}: Akku-Beginn {beginn_b:.0f} % höher als das Ende der Fahrt davor ({ende_a:.0f} %) – "
+                     f"Temperatur ist um {sprung:.0f} °C gestiegen, daher nicht geändert")
                 if h not in hinweise:
                     hinweise.append(h)
                 continue
