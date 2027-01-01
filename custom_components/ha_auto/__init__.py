@@ -389,8 +389,27 @@ def _fahrtart_schluessel(optionen) -> list:
     return aus
 
 
+STROMPREIS_HELFER = "input_number.strompreis_zuhause"
+
+
+def _strompreis_abgleichen(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Strompreis zu Hause aus den Einstellungen in den alten Helfer übernehmen (AppDaemon und Verbrauchsreiter lesen ihn)."""
+    preis = entry.options.get("strompreis")
+    st = hass.states.get(STROMPREIS_HELFER)
+    if preis is None or st is None:
+        return
+    try:
+        if abs(float(st.state) - float(preis)) < 0.00005:
+            return
+    except (TypeError, ValueError):
+        pass
+    hass.async_create_task(hass.services.async_call("input_number", "set_value",
+                                                    {"entity_id": STROMPREIS_HELFER, "value": round(float(preis), 4)}))
+
+
 async def _optionen_geaendert(hass: HomeAssistant, entry: ConfigEntry) -> None:
     from . import konfig  # noqa: PLC0415
+    _strompreis_abgleichen(hass, entry)
     vorher = hass.data.get(DOMAIN + "_fahrtarten")
     jetzt = _fahrtart_schluessel(entry.options)
     if vorher is not None and vorher != jetzt:
@@ -423,6 +442,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from . import konfig  # noqa: PLC0415
     konfig.setzen(entry.options)
     entry.async_on_unload(entry.add_update_listener(_optionen_geaendert))
+    from homeassistant.helpers.start import async_at_started  # noqa: PLC0415
+    entry.async_on_unload(async_at_started(hass, lambda _h: _strompreis_abgleichen(hass, entry)))
     hass.data[DOMAIN + "_fahrtarten"] = _fahrtart_schluessel(entry.options)
     from . import konfig as _k  # noqa: PLC0415
     _k._abgeleitet["benachrichtigung"] = _k.benachrichtigung_ableiten(hass)
