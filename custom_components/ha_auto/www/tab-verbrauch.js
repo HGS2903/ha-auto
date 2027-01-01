@@ -11,8 +11,8 @@
     const anteil = mix.anteil_kwh_prozent || {};
     const anteilText = Object.entries(anteil).map(([k, w]) => `${fmt.zahl(w)} % ${k}`).join(' · ') || 'noch keine Ladungen';
     const k = [
-      ['Ø Verbrauch', fmt.zahl(D.num('sensor.ha_auto_verbrauch'), 1), 'kWh/100 km', `${fmt.zahl(v.km_gemessen)} km gemessen · aus dem Netz`],
-      ['Kosten je 100 km', fmt.zahl(D.num('sensor.ha_auto_kosten_pro_100km'), 2), '€', 'Verbrauch × Mischpreis'],
+      ['Ø Verbrauch', fmt.zahl(D.num('sensor.ha_auto_verbrauch'), 1), 'kWh/100 km', `${fmt.zahl(v.km_gemessen)} km aus ${v.quelle === 'Fahrten' ? 'den Fahrten' : 'den Ladungen'} · aus dem Netz${v.standverlust_kwh ? ` · dazu ${fmt.zahl(v.standverlust_kwh, 1)} kWh Standverluste` : ''}`],
+      ['Kosten je 100 km', fmt.zahl(D.num('sensor.ha_auto_kosten_pro_100km'), 2), '€', (D.attr('sensor.twingo_kosten_pro_100km').km ? `Fahrtkosten ÷ ${fmt.zahl(D.attr('sensor.twingo_kosten_pro_100km').km)} km` : 'Verbrauch × Mischpreis')],
       ['Strompreis-Mix', fmt.zahl(D.num('sensor.ha_auto_strompreis_mix'), 3), '€/kWh', anteilText],
       ['Preis Zuhause', fmt.zahl(pz, 4), '€/kWh', ''],
       ['Ø Preis Ladesäule', fmt.zahl(ps, 3), '€/kWh', 'aus Rechnungen gelernt'],
